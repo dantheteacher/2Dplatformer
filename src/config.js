@@ -1,0 +1,103 @@
+// config.js - every tuning value in the game lives here.
+//
+// Units: distances are in pixels, times are in seconds.
+// So speed is pixels per second, and acceleration is pixels per second squared.
+// One tile is 16 pixels.
+
+export const CONFIG = {
+  screen: {
+    width: 480, // The game is drawn at this small size, then scaled up.
+    height: 270,
+  },
+
+  loop: {
+    step: 1 / 120, // Physics always advances in slices of exactly this long.
+    maxFrame: 0.1, // After a long freeze, simulate at most this much time.
+  },
+
+  tile: 16,
+
+  player: {
+    width: 10,
+    height: 18,
+
+    // Running
+    maxSpeed: 140,
+    groundAccel: 620, // Speeding up.
+    turnAccel: 1300, // Skidding round to face the other way.
+    groundFriction: 800, // Slowing down with no key held.
+    airAccel: 600, // Steering in mid-air.
+    airFriction: 180, // Low, so a jump keeps its momentum.
+
+    // Jumping
+    jumpSpeed: 350, // Launch speed. A standing jump clears 4 tiles.
+    runJumpBonus: 0.12, // Extra launch speed, as a share of running speed.
+    jumpCutSpeed: 120, // Letting go of jump early limits upward speed to this.
+    riseGravity: 900,
+    fallGravity: 1300, // Falling is heavier than rising, so jumps feel snappy.
+    maxFallSpeed: 380,
+
+    // Forgiveness
+    coyoteTime: 0.1, // You can still jump this long after leaving a ledge.
+    jumpBuffer: 0.12, // A jump pressed this long before landing still counts.
+
+    // Stomping
+    stompBounce: 230, // Bounce speed after landing on an enemy...
+    stompBounceHigh: 360, // ...or this, if jump is held at that moment.
+    cheerHop: 170, // How high Pim hops when celebrating at the cabin.
+    safeTime: 1.5, // After returning to a checkpoint, enemies can't hurt you.
+
+    // Getting hurt
+    hearts: 3, // Pits and enemy hits each cost one. At zero: back to the checkpoint, refilled.
+    hurtTime: 1.2, // After a hit, enemies can't hurt you again for this long.
+    knockbackX: 160,
+    knockbackY: 200,
+  },
+
+  spells: {
+    fireball: {
+      speed: 260,
+      lifetime: 1.2, // Seconds before it fizzles out.
+      cooldown: 0.35, // Seconds between casts.
+      maxOnScreen: 2,
+    },
+    slow: {
+      // Works only while the key is held, using up a meter.
+      scale: 0.35, // The world runs at this share of normal speed. Pim does not.
+      meter: 3, // A full meter lasts this many seconds of holding.
+      refill: 0.5, // Meter seconds regained per second while not holding.
+      minToStart: 0.3, // An almost empty meter must refill this far first.
+    },
+  },
+
+  enemies: {
+    walkSpeed: 30, // Skeletons and pigs that lost their wings.
+    gravity: 1100,
+    maxFallSpeed: 380,
+    hopSpeed: 260, // How hard a winged "hopper" pig jumps.
+    bobHeight: 20, // A "bobber" pig floats this far above and below its start.
+    bobPeriod: 2.4, // Seconds for one full float up and down.
+    squishTime: 0.4, // How long a defeated enemy stays on screen.
+    zombieSpeed: 14,
+    zombieChaseSpeed: 30,
+    zombieSight: 120, // Zombies notice the player this close.
+    zombieHealth: 2, // Fireballs needed.
+  },
+
+  gates: {
+    timedOpen: 1.2, // A timed gate stays open this long after you leave its plate.
+  },
+
+  music: {
+    bpm: 90,
+    volume: 0.18, // 0 is silent, 1 is full volume.
+  },
+
+  camera: {
+    lookAhead: 46, // How far the view shifts towards where you are facing.
+    followX: 4.5, // Higher is snappier.
+    followY: 5,
+    marginTop: 60, // The player never gets closer than this to the top edge...
+    marginBottom: 70, // ...or to the bottom edge.
+  },
+};

@@ -1,0 +1,111 @@
+// ui.js - everything drawn on top of the world.
+
+import { CONFIG } from './config.js';
+
+const { width: SCREEN_W, height: SCREEN_H } = CONFIG.screen;
+
+function drawText(ctx, text, x, y, { color = '#e8e4ff', size = 10, align = 'left' } = {}) {
+  ctx.font = `${size}px monospace`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+/** Instructions written into the test course. */
+export function drawWorldLabels(ctx, view, labels) {
+  ctx.font = '10px monospace';
+  for (const label of labels) {
+    const x = label.x - view.x;
+    const y = label.y - view.y;
+    // A dark strip behind the words keeps them readable on the textured ground.
+    ctx.fillStyle = 'rgba(11, 10, 24, 0.6)';
+    ctx.fillRect(x - 3, y - 2, ctx.measureText(label.text).width + 6, 13);
+    drawText(ctx, label.text, x, y, { color: '#d6d0f5' });
+  }
+}
+
+/** Hearts top left, spells top right. */
+export function drawHud(ctx, game) {
+  for (let i = 0; i < CONFIG.player.hearts; i++) {
+    drawHeart(ctx, 8 + i * 14, 8, i < game.hearts);
+  }
+
+  // Fireball: a flame icon, dim while it cools down.
+  const { spells } = CONFIG;
+  const fireReady = game.fireballCooldown <= 0;
+  ctx.fillStyle = fireReady ? '#ff7a2f' : '#5a3a2a';
+  ctx.fillRect(SCREEN_W - 84, 8, 8, 8);
+  drawText(ctx, 'E', SCREEN_W - 73, 8, { color: '#bdb6e6' });
+
+  // Slow motion: a meter that drains while Q is held and refills otherwise.
+  // Bright while in use, dim while too empty to start.
+  const fill = game.slowMeter / spells.slow.meter;
+  let color = '#6fa3ff';
+  if (game.slowing) color = '#bcd4ff';
+  else if (game.slowMeter < spells.slow.minToStart) color = '#3a4f7a';
+  ctx.fillStyle = '#26233f';
+  ctx.fillRect(SCREEN_W - 56, 9, 36, 6);
+  ctx.fillStyle = color;
+  ctx.fillRect(SCREEN_W - 56, 9, Math.round(36 * fill), 6);
+  drawText(ctx, 'Q', SCREEN_W - 16, 8, { color: '#bdb6e6' });
+}
+
+/** A small pixel heart, 11 by 9. */
+function drawHeart(ctx, x, y, full) {
+  const SHAPE = [
+    '.###...###.',
+    '#####.#####',
+    '###########',
+    '###########',
+    '.#########.',
+    '..#######..',
+    '...#####...',
+    '....###....',
+    '.....#.....',
+  ];
+  ctx.fillStyle = full ? '#e05a7a' : '#3a3450';
+  SHAPE.forEach((row, dy) => {
+    [...row].forEach((cell, dx) => {
+      if (cell === '#') ctx.fillRect(x + dx, y + dy, 1, 1);
+    });
+  });
+}
+
+export function drawBanner(ctx, text, y = 110) {
+  ctx.fillStyle = 'rgba(7, 6, 13, 0.75)';
+  ctx.fillRect(0, y, SCREEN_W, 30);
+  drawText(ctx, text, SCREEN_W / 2, y + 9, { align: 'center', color: '#f2c14e' });
+}
+
+export function drawPause(ctx) {
+  ctx.fillStyle = 'rgba(7, 6, 13, 0.75)';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  const middle = { align: 'center' };
+  drawText(ctx, 'PAUSED', SCREEN_W / 2, 80, { ...middle, size: 20 });
+  const lines = [
+    'Move: A/D or arrows    Jump: Space, W or Up',
+    'Fireball: E    Slow time: Q',
+    'Esc: resume    R: restart from checkpoint',
+    '1-9: jump to a section    0: debug numbers',
+    'M: music on / off',
+  ];
+  lines.forEach((line, i) => drawText(ctx, line, SCREEN_W / 2, 115 + i * 15, middle));
+}
+
+/** Live numbers, handy for tuning. Toggle with the 0 key. */
+export function drawDebug(ctx, game) {
+  const { player } = game;
+  const lines = [
+    `fps      ${(1 / game.frameTime).toFixed(0)}`,
+    `hearts   ${game.hearts}  time x${game.timeScale}`,
+    `speed x  ${player.vx.toFixed(0)}`,
+    `speed y  ${player.vy.toFixed(0)}`,
+    `grounded ${player.grounded}`,
+    `coyote   ${Math.max(0, player.coyoteTimer).toFixed(2)}`,
+    `buffer   ${Math.max(0, player.bufferTimer).toFixed(2)}`,
+  ];
+  ctx.fillStyle = 'rgba(7, 6, 13, 0.7)';
+  ctx.fillRect(4, 22, 124, lines.length * 12 + 6);
+  lines.forEach((line, i) => drawText(ctx, line, 8, 26 + i * 12));
+}
