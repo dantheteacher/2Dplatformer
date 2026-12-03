@@ -8,13 +8,22 @@ import { Fireball } from './entities/fireball.js';
 import { moveX } from './physics.js';
 import { drawBackground } from './sprites.js';
 import { drawBanner, drawDebug, drawHud, drawPause, drawWorldLabels } from './ui.js';
+import { Dialogue } from './dialogue.js';
+import { TUTORIAL } from './levels/tutorial.js';
+import { JOURNEY, STORY } from './levels/journey.js';
 
 const SPELLS = CONFIG.spells;
+const LEVELS = { tutorial: TUTORIAL, journey: JOURNEY };
 
 export class Game {
-  constructor(input) {
+  /**
+   * `level` is 'tutorial' or 'journey'. `story: false` skips all dialogue,
+   * which the tests use so they don't have to press through it.
+   */
+  constructor(input, { level = 'tutorial', story = true } = {}) {
     this.input = input;
-    this.level = createLevel();
+    this.levelName = level;
+    this.level = createLevel(LEVELS[level]);
     this.platforms = this.level.platforms;
     this.enemies = this.level.enemies;
     this.player = new Player();
@@ -31,6 +40,14 @@ export class Game {
     this.hearts = CONFIG.player.hearts;
     this.hits = 0; // Hearts lost so far, from pits or enemies (the tests use this).
     this.banner = null; // A short message across the screen: { text, timer }.
+    this.exit = null; // main.js watches this: 'menu' or 'journey' to switch screens.
+
+    // Story
+    this.storyOn = story;
+    this.dialogue = null; // The open Dialogue, if any. The world waits while it is open.
+    this.storyPlayed = new Set(); // Story beats already shown (never repeated).
+    this.afterDialogue = null; // Something to do when the open dialogue closes.
+    this.sunrise = 0; // 0 to 1: the sky brightens after the journey ends.
 
     // Spells
     this.fireballs = [];
@@ -68,17 +85,71 @@ export class Game {
       this.state = this.state === 'paused' ? 'playing' : 'paused';
     }
     this.checkSectionKeys();
-    if (this.input.pressed('restart')) {
+    if (this.dialogue) {
+      this.updateDialogue(dt);
+    } else if (this.input.pressed('restart')) {
       this.state = 'playing';
       this.respawn();
     } else if (this.state === 'playing') {
       this.updateWorld(dt);
     } else if (this.state === 'finished') {
       this.time += dt;
+      this.sunrise = Math.min(1, this.sunrise + dt / 4);
       this.player.celebrate(dt, this.level);
       this.camera.update(dt, this.player);
+      // A short wait first, so a key mashed during the dialogue doesn't skip the ending.
+      this.finishedTime = (this.finishedTime ?? 0) + dt;
+      if (this.finishedTime > 1.5 && this.input.pressed('confirm')) {
+        this.exit = this.levelName === 'tutorial' ? 'journey' : 'menu';
+      }
+    } else if (this.state === 'paused' && this.input.pressed('confirm')) {
+      this.exit = 'menu';
     }
     this.input.endStep();
+  }
+
+  // --- Story ----------------------------------------------------------------
+
+  updateDialogue(dt) {
+    this.dialogue.update(dt, this.input);
+    if (!this.dialogue.done) return;
+    this.dialogue = null;
+    if (this.afterDialogue) this.afterDialogue();
+    this.afterDialogue = null;
+  }
+
+  /** Open a story beat's dialogue (once), then do `then` when it closes. */
+  playStory(id, then = null) {
+    if (!this.storyOn || this.storyPlayed.has(id)) {
+      if (then) then();
+      return;
+    }
+    this.storyPlayed.add(id);
+    this.dialogue = new Dialogue(STORY[id]);
+    this.afterDialogue = then;
+  }
+
+  /** Story beats play when the player is near the start of their section. */
+  checkStoryTriggers() {
+    const middle = this.player.x + this.player.width / 2;
+    for (const trigger of this.level.storyTriggers) {
+      if (middle >= trigger.x - 32 && middle <= trigger.x + 64) this.playStory(trigger.id);
+    }
+  }
+
+  /** Touching an ember collects it. Embers stay collected after respawning. */
+  collectEmbers() {
+    const p = this.player;
+    for (const ember of this.level.embers) {
+      if (ember.taken) continue;
+      const near = Math.abs(p.x + p.width / 2 - ember.x) < 9
+        && Math.abs(p.y + p.height / 2 - ember.y) < 14;
+      if (near) ember.taken = true;
+    }
+  }
+
+  get embersTaken() {
+    return this.level.embers.filter((ember) => ember.taken).length;
   }
 
   /**
@@ -100,7 +171,9 @@ export class Game {
     this.checkFireballs();
     this.safeTimer -= dt;
     this.checkEnemies();
+    this.collectEmbers();
     this.updateCheckpoint();
+    this.checkStoryTriggers();
     if (this.player.y > this.level.height + 40) this.fellInPit();
     this.camera.update(dt, this.player);
   }
@@ -189,12 +262,18 @@ export class Game {
         this.checkpoint = point;
       }
     }
-    // Reaching the cabin door ends the level with a celebration.
+    // Reaching the goal ends the level: at the cabin door Pim celebrates
+    // straight away; at Oda they talk first, then the sun rises.
     const middle = this.player.x + this.player.width / 2;
-    if (!this.reachedGoal && middle >= this.level.goal.x) {
+    const stopAt = this.level.goalType === 'oda' ? this.level.goal.x - 20 : this.level.goal.x;
+    if (!this.reachedGoal && middle >= stopAt) {
       this.reachedGoal = true;
-      this.state = 'finished';
-      this.player.startCelebrating(this.level.goal);
+      const finish = () => {
+        this.state = 'finished';
+        this.player.startCelebrating({ x: stopAt });
+      };
+      if (this.level.goalType === 'oda') this.playStory('oda', finish);
+      else finish();
     }
   }
 
@@ -255,6 +334,7 @@ export class Game {
     this.checkpoint = this.level.start;
     this.reachedGoal = false;
     this.slowMeter = SPELLS.slow.meter;
+    for (const ember of this.level.embers) ember.taken = false;
     this.respawn();
     this.banner = { text: 'Out of hearts! Back to the start', timer: 2.5 };
   }
@@ -279,7 +359,9 @@ export class Game {
     const blend = this.state === 'paused' ? 1 : this.leftoverTime / CONFIG.loop.step;
     const view = this.camera.view(blend);
 
-    drawBackground(ctx, view);
+    const middleColumn = Math.floor((view.x + CONFIG.screen.width / 2) / CONFIG.tile);
+    const zone = this.level.zones[Math.min(middleColumn, this.level.columns - 1)];
+    drawBackground(ctx, view, zone, this.time, this.sunrise);
 
     this.level.draw(ctx, view, this.checkpoint, this.reachedGoal, this.time);
     drawWorldLabels(ctx, view, this.level.labels);
@@ -289,7 +371,8 @@ export class Game {
     }
     for (const fireball of this.fireballs) fireball.draw(ctx, view, blend);
     // Blink while enemies can't hurt you.
-    const blink = this.safeTimer > 0 && Math.floor(this.safeTimer * 10) % 2 === 0;
+    const blink = this.state === 'playing' && this.safeTimer > 0
+      && Math.floor(this.safeTimer * 10) % 2 === 0;
     if (!blink) this.player.draw(ctx, view, blend);
 
     // A blue tint shows that time is slowed.
@@ -300,8 +383,15 @@ export class Game {
     drawHud(ctx, this);
     if (this.banner) drawBanner(ctx, this.banner.text);
     if (this.state === 'finished') {
-      drawBanner(ctx, 'Pim made it home safe! Tutorial complete.    Press 1 to play again', 50);
+      if (this.levelName === 'tutorial') {
+        drawBanner(ctx, 'Pim made it home safe! Tutorial complete.', 34);
+        drawBanner(ctx, 'Press Enter to start the journey, or 1 to replay', 64);
+      } else {
+        drawBanner(ctx, `The sun is awake! Embers found: ${this.embersTaken} of ${this.level.embers.length}`, 34);
+        drawBanner(ctx, 'Thanks for playing. Press Enter for the menu', 64);
+      }
     }
+    if (this.dialogue) this.dialogue.draw(ctx);
     if (this.showDebug) drawDebug(ctx, this);
     if (this.state === 'paused') drawPause(ctx);
   }

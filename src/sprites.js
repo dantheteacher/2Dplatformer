@@ -342,20 +342,38 @@ function hash(a, b) {
   return n - Math.floor(n);
 }
 
-/** Packed earth with a few stones; a mossy top edge if `top` is true. */
-function renderGround(variant, top) {
+// Each zone's ground uses the same recipe with different colours:
+// a base, light and dark speckles, small stones (crystals in the cave),
+// and a top edge (dead grass, glowing moss, or gold trim).
+const GROUND_THEMES = {
+  forest: {
+    base: '#2b2440', light: '#362d52', dark: '#211b33',
+    stone: '#453a66', stoneLight: '#5a4e80', top: '#4e5a3a', topLight: '#6b7a4f',
+  },
+  cave: {
+    base: '#1e2340', light: '#232a4a', dark: '#181d36',
+    stone: '#2a6f80', stoneLight: '#6fc8d8', top: '#2c4a6e', topLight: '#5fd0e0',
+  },
+  sky: {
+    base: '#6f7499', light: '#777ca2', dark: '#686d91',
+    stone: '#8a8fb4', stoneLight: '#b3b8d8', top: '#b8913f', topLight: '#f2d27a',
+  },
+};
+
+/** One ground tile: earth with stones, and an edge on top if `top` is true. */
+function renderGround(variant, top, theme) {
   const canvas = newCanvas(TILE, TILE);
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#2b2440';
+  ctx.fillStyle = theme.base;
   ctx.fillRect(0, 0, TILE, TILE);
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
       const r = hash(x + variant * 17, y + variant * 31);
       if (r > 0.9) {
-        ctx.fillStyle = '#362d52';
+        ctx.fillStyle = theme.light;
         ctx.fillRect(x, y, 1, 1);
       } else if (r < 0.04) {
-        ctx.fillStyle = '#211b33';
+        ctx.fillStyle = theme.dark;
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -364,20 +382,20 @@ function renderGround(variant, top) {
   for (let i = 0; i < 2; i++) {
     const sx = Math.floor(hash(variant, i) * 12) + 1;
     const sy = Math.floor(hash(i, variant) * 8) + (top ? 6 : 2);
-    ctx.fillStyle = '#453a66';
+    ctx.fillStyle = theme.stone;
     ctx.fillRect(sx, sy, 3, 2);
-    ctx.fillStyle = '#5a4e80';
+    ctx.fillStyle = theme.stoneLight;
     ctx.fillRect(sx, sy, 2, 1);
   }
   if (top) {
-    // Dead grass: a solid strip with uneven blades on top.
-    ctx.fillStyle = '#4e5a3a';
+    // A solid strip with uneven tufts hanging below it.
+    ctx.fillStyle = theme.top;
     ctx.fillRect(0, 0, TILE, 4);
-    ctx.fillStyle = '#6b7a4f';
+    ctx.fillStyle = theme.topLight;
     ctx.fillRect(0, 0, TILE, 2);
     for (let x = 0; x < TILE; x++) {
       if (hash(x, variant + 5) > 0.6) {
-        ctx.fillStyle = '#4e5a3a';
+        ctx.fillStyle = theme.top;
         ctx.fillRect(x, 4, 1, 1 + Math.floor(hash(variant, x) * 2));
       }
     }
@@ -386,15 +404,27 @@ function renderGround(variant, top) {
 }
 
 /** Draw a ground tile. Neighbouring tiles use different variants. */
-export function drawGround(ctx, column, row, x, y, top) {
+export function drawGround(ctx, column, row, x, y, top, zone = 'forest') {
   const variant = Math.floor(hash(column, row) * 4);
-  const key = `ground${variant}${top ? 'top' : ''}`;
-  if (!cache.has(key)) cache.set(key, renderGround(variant, top));
+  const key = `ground-${zone}${variant}${top ? 'top' : ''}`;
+  if (!cache.has(key)) cache.set(key, renderGround(variant, top, GROUND_THEMES[zone]));
   ctx.drawImage(cache.get(key), x, y);
 }
 
 /** A wooden plank you can jump up through. */
-export function drawLedge(ctx, x, y) {
+export function drawLedge(ctx, x, y, zone = 'forest') {
+  if (zone === 'sky') {
+    // Rope bridge: planks hanging between two ropes.
+    ctx.fillStyle = '#c9a66b';
+    ctx.fillRect(x, y + 1, TILE, 3);
+    ctx.fillStyle = '#7a5a34';
+    ctx.fillRect(x + 4, y + 1, 1, 3);
+    ctx.fillRect(x + 9, y + 1, 1, 3);
+    ctx.fillRect(x + 14, y + 1, 1, 3);
+    ctx.fillStyle = '#e8d6a8';
+    ctx.fillRect(x, y, TILE, 1); // Rope
+    return;
+  }
   ctx.fillStyle = '#8b5a3c';
   ctx.fillRect(x, y, TILE, 5);
   ctx.fillStyle = '#b07a52';
@@ -448,30 +478,137 @@ export function drawLamp(ctx, x, y, lit, glass = '#f2c14e') {
 // --- Background ------------------------------------------------------------------
 
 /**
- * Night sky, stars and two rows of hills. Far things scroll slower than near
+ * The background changes with the zone. Far things scroll slower than near
  * ones ("parallax"), which makes the world feel deep.
+ *   forest: night sky, stars, hills and bare trees
+ *   cave:   dark rock with glinting crystals and hanging stalactites
+ *   sky:    dawn colours and drifting clouds
+ * `sunrise` (0 to 1) warms the sky at the very end of the journey.
  */
-export function drawBackground(ctx, view) {
+export function drawBackground(ctx, view, zone = 'forest', time = 0, sunrise = 0) {
+  if (zone === 'cave') return drawCaveBackground(ctx, view, time);
   const { width, height } = CONFIG.screen;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#0b0a18');
-  sky.addColorStop(1, '#2a2048');
+  if (zone === 'sky') {
+    sky.addColorStop(0, mix('#1b2350', '#4f8fd8', sunrise));
+    sky.addColorStop(0.7, mix('#7a4f86', '#f2b27a', sunrise));
+    sky.addColorStop(1, mix('#d98a6a', '#ffe08a', sunrise));
+  } else {
+    sky.addColorStop(0, '#0b0a18');
+    sky.addColorStop(1, '#2a2048');
+  }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
 
-  // Stars: placed on a repeating 64-pixel grid, scrolled at 10% speed.
-  const starShift = view.x * 0.1;
-  for (let gx = Math.floor(starShift / 64) - 1; gx < (starShift + width) / 64 + 1; gx++) {
-    for (let gy = 0; gy < 3; gy++) {
-      const sx = gx * 64 + hash(gx, gy) * 64 - starShift;
+  if (zone === 'sky') {
+    if (sunrise > 0) {
+      // The sun climbs out of the clouds.
+      const sunY = height + 20 - sunrise * 150;
+      ctx.fillStyle = 'rgba(255, 236, 160, 0.35)';
+      ctx.beginPath();
+      ctx.arc(width * 0.7, sunY, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe9a0';
+      ctx.beginPath();
+      ctx.arc(width * 0.7, sunY, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawStars(ctx, view, 2, 0.5 - sunrise * 0.5);
+    drawClouds(ctx, view, time, 0.15, 150, 'rgba(255, 220, 230, 0.35)');
+    drawClouds(ctx, view, time, 0.35, 215, 'rgba(255, 240, 245, 0.55)');
+    return;
+  }
+
+  drawStars(ctx, view, 3, 1);
+  drawHills(ctx, view, 0.2, 170, 26, '#1d1834');
+  drawTrees(ctx, view, 0.3, 188, '#1a1530');
+  drawHills(ctx, view, 0.4, 200, 20, '#171329');
+}
+
+/** Blend two #rrggbb colours: t = 0 gives a, t = 1 gives b. */
+function mix(a, b, t) {
+  const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const parts = [0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t));
+  return `rgb(${parts.join(',')})`;
+}
+
+/** Stars on a repeating 64-pixel grid, scrolled at 10% speed. */
+function drawStars(ctx, view, rows, alpha) {
+  if (alpha <= 0) return;
+  const { width } = CONFIG.screen;
+  const shift = view.x * 0.1;
+  ctx.globalAlpha = alpha;
+  for (let gx = Math.floor(shift / 64) - 1; gx < (shift + width) / 64 + 1; gx++) {
+    for (let gy = 0; gy < rows; gy++) {
+      const sx = gx * 64 + hash(gx, gy) * 64 - shift;
       const sy = gy * 40 + hash(gy, gx) * 40;
       ctx.fillStyle = hash(gx * 3, gy * 7) > 0.7 ? '#ffffff' : '#8d86b8';
       ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
     }
   }
+  ctx.globalAlpha = 1;
+}
 
-  drawHills(ctx, view, 0.2, 170, 26, '#1d1834');
-  drawHills(ctx, view, 0.4, 200, 20, '#171329');
+/** Bare, dead trees: a trunk and a few crooked branches, every 90 pixels or so. */
+function drawTrees(ctx, view, speed, baseY, color) {
+  const { width } = CONFIG.screen;
+  const shift = view.x * speed;
+  ctx.fillStyle = color;
+  for (let i = Math.floor(shift / 90) - 1; i < (shift + width) / 90 + 1; i++) {
+    const x = Math.round(i * 90 + hash(i, 1) * 50 - shift);
+    const tall = 30 + Math.floor(hash(i, 2) * 30);
+    const top = baseY - view.y * speed * 0.5 - tall;
+    ctx.fillRect(x, top, 3, tall + 80);
+    ctx.fillRect(x - 8, top + 8, 9, 2); // Branches
+    ctx.fillRect(x - 8, top + 4, 2, 5);
+    ctx.fillRect(x + 3, top + 14, 10, 2);
+    ctx.fillRect(x + 11, top + 9, 2, 6);
+  }
+}
+
+/** Soft clouds that drift slowly, even when the camera is still. */
+function drawClouds(ctx, view, time, speed, baseY, color) {
+  const { width } = CONFIG.screen;
+  const shift = view.x * speed + time * 6 * speed;
+  ctx.fillStyle = color;
+  for (let i = Math.floor(shift / 140) - 1; i < (shift + width) / 140 + 1; i++) {
+    const x = Math.round(i * 140 + hash(i, 9) * 60 - shift);
+    const y = Math.round(baseY - view.y * speed * 0.5 + hash(9, i) * 30);
+    ctx.fillRect(x, y, 56, 8);
+    ctx.fillRect(x + 8, y - 6, 30, 6);
+    ctx.fillRect(x + 22, y - 10, 16, 4);
+  }
+}
+
+function drawCaveBackground(ctx, view, time) {
+  const { width, height } = CONFIG.screen;
+  ctx.fillStyle = '#0d0f1f';
+  ctx.fillRect(0, 0, width, height);
+
+  // Distant rock wall with crystals that twinkle at different times.
+  const shift = view.x * 0.25;
+  for (let i = Math.floor(shift / 48) - 1; i < (shift + width) / 48 + 1; i++) {
+    const x = Math.round(i * 48 + hash(i, 3) * 40 - shift);
+    const y = Math.round(60 + hash(3, i) * 150 - view.y * 0.15);
+    const twinkle = 0.3 + 0.3 * Math.sin(time * 2 + i);
+    ctx.fillStyle = `rgba(95, 208, 224, ${twinkle})`;
+    ctx.fillRect(x, y, 2, 5);
+    ctx.fillRect(x + 3, y + 2, 2, 3);
+    ctx.fillStyle = `rgba(191, 244, 255, ${twinkle})`;
+    ctx.fillRect(x, y, 1, 2);
+  }
+
+  // Stalactites hanging from the top, a little nearer.
+  const near = view.x * 0.45;
+  ctx.fillStyle = '#171a30';
+  for (let i = Math.floor(near / 30) - 1; i < (near + width) / 30 + 1; i++) {
+    const x = Math.round(i * 30 + hash(i, 4) * 12 - near);
+    const long = 14 + Math.floor(hash(4, i) * 30);
+    for (let step = 0; step < long; step += 3) {
+      const w = Math.max(1, 8 - Math.floor((step / long) * 8));
+      ctx.fillRect(x + (8 - w) / 2, step, w, 3);
+    }
+  }
 }
 
 function drawHills(ctx, view, speed, baseY, size, color) {
@@ -550,4 +687,55 @@ export function drawCabin(ctx, doorX, groundY, time, arrived) {
     ctx.fillStyle = glow;
     ctx.fillRect(doorX - 30, groundY - 40, 60, 40);
   }
+}
+
+/** An ember to collect: a small flame that flickers. */
+export function drawEmber(ctx, x, y, time) {
+  const flicker = Math.floor(time * 10 + x) % 2;
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 8);
+  glow.addColorStop(0, 'rgba(255, 160, 60, 0.45)');
+  glow.addColorStop(1, 'rgba(255, 160, 60, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(Math.round(x) - 8, Math.round(y) - 8, 16, 16);
+  ctx.fillStyle = '#ff7a2f';
+  ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 5);
+  ctx.fillRect(Math.round(x) - 1 + flicker, Math.round(y) - 4, 2, 2);
+  ctx.fillStyle = '#ffd36b';
+  ctx.fillRect(Math.round(x) - 1, Math.round(y), 2, 2);
+}
+
+/**
+ * Teacher Oda at the summit: a tall lamplighter in a purple coat, holding a
+ * big lantern on a pole. (x, y) is the middle of her feet.
+ */
+export function drawOda(ctx, x, y, time) {
+  const left = Math.round(x) - 6;
+  const top = Math.round(y) - 26;
+  ctx.fillStyle = '#d9d4e8'; // Grey hair
+  ctx.fillRect(left + 2, top, 9, 4);
+  ctx.fillRect(left + 1, top + 2, 2, 6);
+  ctx.fillStyle = '#f5d0a9'; // Face
+  ctx.fillRect(left + 3, top + 3, 7, 6);
+  ctx.fillStyle = '#12111f';
+  ctx.fillRect(left + 4, top + 5, 1, 1); // Eyes, looking left towards Pim
+  ctx.fillRect(left + 7, top + 5, 1, 1);
+  ctx.fillStyle = '#6a4c93'; // Long coat
+  ctx.fillRect(left + 1, top + 9, 11, 15);
+  ctx.fillStyle = '#4b3470';
+  ctx.fillRect(left + 6, top + 9, 1, 15);
+  ctx.fillRect(left + 1, top + 21, 11, 3);
+  ctx.fillStyle = '#3d2618'; // Boots
+  ctx.fillRect(left + 2, top + 24, 3, 2);
+  ctx.fillRect(left + 8, top + 24, 3, 2);
+  // Lantern pole and a swinging lantern.
+  ctx.fillStyle = '#5e3b27';
+  ctx.fillRect(left + 13, top - 8, 2, 34);
+  const swing = Math.round(Math.sin(time * 2) * 2);
+  ctx.fillRect(left + 14, top - 8, 6 + swing, 1);
+  ctx.fillStyle = 'rgba(255, 224, 138, 0.25)';
+  ctx.fillRect(left + 13 + swing, top - 10, 14, 14);
+  ctx.fillStyle = '#3d3757';
+  ctx.fillRect(left + 17 + swing, top - 7, 6, 2);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillRect(left + 17 + swing, top - 5, 6, 6);
 }

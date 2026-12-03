@@ -3,10 +3,15 @@
 A one-level 2D platformer for the browser, made with HTML5 Canvas and plain
 JavaScript. There is nothing to install or build.
 
-**Status:** Milestone 2 of 5. A ten-section tutorial course with pixel art: jumping, pits, ledges, moving platforms, skeletons, flying pigs,
-zombies, and two spells (fireball and slow motion). Hearts, a HUD, and
-background music. Each section is built so the only way forward is to do what
-its label says.
+**Status:** Milestone 3 of 5. A title menu leads to two levels:
+
+- **Tutorial**: ten sections that each teach one skill, ending at a cabin.
+- **The Journey**: the full level. Pim follows teacher Oda, who went to wake
+  the sun and forgot her lunch, through the Dead Forest, the Crystal Cave and
+  the Sky Bridge (450 columns). Lamps mark checkpoints, 20 embers are hidden
+  along the way, and four story scenes play as typewriter dialogue.
+
+Pixel art, hearts and a HUD, two spells, and background music are all in.
 
 ## Run it
 
@@ -32,8 +37,10 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 | Fireball | E |
 | Slow time | Q |
 | Music on / off | M |
+| Menu: choose / start | Up and Down, Enter |
+| Next line of dialogue | Space or Enter |
 | Show live speed and timers | 0 |
-| Jump to section 1 to 9 (for testing) | 1 to 9 |
+| Jump to a checkpoint (for testing) | 1 to 9 |
 
 ## Enemies
 
@@ -80,7 +87,10 @@ starts on your first key. It stops while paused.
 | `src/input.js` | Turns keys into actions such as "jump" |
 | `src/physics.js` | Collision with tiles, ledges and moving platforms |
 | `src/camera.js` | Follows the player smoothly |
-| `src/level.js` | The map, written as text |
+| `src/level.js` | Turns a level's text map into tiles, enemies, embers |
+| `src/levels/` | The two levels' maps, and the story text |
+| `src/dialogue.js` | The typewriter text box |
+| `src/menu.js` | The title screen |
 | `src/ui.js` | Text and overlays |
 | `src/music.js` | Background music, synthesized live |
 | `src/sprites.js` | All pixel art (written as text), tiles and the night sky |

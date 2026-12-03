@@ -15,6 +15,9 @@ const KEY_TO_ACTION = {
   KeyR: 'restart',
   Digit0: 'debug',
   KeyM: 'mute',
+  Enter: 'confirm',
+  ArrowDown: 'down',
+  KeyS: 'down',
   KeyE: 'fireball',
   KeyQ: 'slow',
   // Testing shortcuts: jump straight to the start of section 1 to 9.

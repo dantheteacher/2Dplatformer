@@ -72,9 +72,9 @@ function enemyNear({ player, enemies }) {
  * `setup` can change the game first, for example to take away an ability and
  * prove that a section can't be finished without it.
  */
-export function solve(maxTries = 60000, setup = () => {}) {
+export function solve(maxTries = 60000, setup = () => {}, options = {}) {
   const input = new Input();
-  const game = new Game(input);
+  const game = new Game(input, { story: false, ...options });
   setup(game);
   const seen = new Set();
   let furthest = 0;

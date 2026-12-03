@@ -1,6 +1,7 @@
 // ui.js - everything drawn on top of the world.
 
 import { CONFIG } from './config.js';
+import { drawEmber } from './sprites.js';
 
 const { width: SCREEN_W, height: SCREEN_H } = CONFIG.screen;
 
@@ -25,10 +26,16 @@ export function drawWorldLabels(ctx, view, labels) {
   }
 }
 
-/** Hearts top left, spells top right. */
+/** Hearts top left, embers in the middle, spells top right. */
 export function drawHud(ctx, game) {
   for (let i = 0; i < CONFIG.player.hearts; i++) {
     drawHeart(ctx, 8 + i * 14, 8, i < game.hearts);
+  }
+
+  const total = game.level.embers.length;
+  if (total > 0) {
+    drawEmber(ctx, SCREEN_W / 2 - 20, 13, game.time);
+    drawText(ctx, `${game.embersTaken}/${total}`, SCREEN_W / 2 - 12, 8, { color: '#ffd36b' });
   }
 
   // Fireball: a flame icon, dim while it cools down.
@@ -86,7 +93,7 @@ export function drawPause(ctx) {
   const lines = [
     'Move: A/D or arrows    Jump: Space, W or Up',
     'Fireball: E    Slow time: Q',
-    'Esc: resume    R: restart from checkpoint',
+    'Esc: resume    R: restart from checkpoint    Enter: menu',
     '1-9: jump to a section    0: debug numbers',
     'M: music on / off',
   ];

@@ -405,3 +405,116 @@ test('reaching the cabin door ends the level with Pim hopping for joy', () => {
   assert.ok(hopped);
   assert.equal(game.player.x + game.player.width / 2, door.x, 'keys no longer move Pim');
 });
+
+// --- Milestone 3: the journey, embers and story ------------------------------
+
+function newJourney(story = true) {
+  const input = new Input();
+  return { input, game: new Game(input, { level: 'journey', story }) };
+}
+
+test('the journey can be finished from start to Oda', () => {
+  const { solved, furthest } = solve(150000, () => {}, { level: 'journey' });
+  assert.ok(solved, `the solver got stuck near column ${furthest.toFixed(0)}`);
+});
+
+test('the journey has three zones and 20 embers', () => {
+  const { level } = newJourney().game;
+  assert.equal(level.columns, 450);
+  assert.deepEqual([0, 139, 140, 309, 310, 449].map((c) => level.zones[c]),
+    ['forest', 'forest', 'cave', 'cave', 'sky', 'sky']);
+  assert.equal(level.embers.length, 20);
+});
+
+test('every ember is in open air, low enough to reach from something to stand on', () => {
+  const { level } = newJourney().game;
+  const standable = (column, row) => level.isSolid(column, row) || level.isLedge(column, row);
+  for (const ember of level.embers) {
+    const column = Math.floor(ember.x / TILE);
+    const row = Math.floor(ember.y / TILE);
+    assert.ok(!level.isSolid(column, row), `ember at column ${column} is inside rock`);
+    // Something to stand on at most 4 tiles below, within 3 columns either side.
+    let reachable = false;
+    for (let c = column - 3; c <= column + 3; c++) {
+      for (let r = row + 1; r <= row + 5; r++) {
+        if (standable(c, r) && !level.isSolid(c, r - 1)) reachable = true;
+      }
+    }
+    // Or a flying pig to bounce off floats close underneath.
+    reachable ||= level.enemies.some((e) => e.constructor.name === 'FlyingPig'
+      && Math.abs(e.x - ember.x) < 3 * TILE && e.y > ember.y && e.y - ember.y <= 5 * TILE);
+    // Or a moving platform passes close underneath.
+    reachable ||= level.platforms.some((p) => [p.from, p.to].some((end) => (
+      Math.abs(end.x + p.width / 2 - ember.x) < 7 * TILE && end.y - ember.y > 0 && end.y - ember.y <= 5 * TILE)));
+    assert.ok(reachable, `ember at column ${column} looks out of reach`);
+  }
+});
+
+test('touching an ember collects it, and it stays collected after a respawn', () => {
+  const { game } = newJourney(false);
+  const ember = game.level.embers[0];
+  game.player.placeAt({ x: ember.x, y: ember.y + 8 }); // Feet on the block below it.
+  game.step(STEP);
+  assert.equal(game.embersTaken, 1);
+  game.respawn();
+  assert.equal(game.embersTaken, 1);
+  game.restartLevel();
+  assert.equal(game.embersTaken, 0, 'running out of hearts starts the embers over');
+});
+
+test('dialogue freezes the world until the player reads through it', () => {
+  const { game, input } = newJourney();
+  game.step(STEP);
+  assert.ok(game.dialogue, 'the first story beat opens at the start');
+  const { x } = game.player;
+  input.press('KeyD');
+  run(game, 1);
+  assert.equal(game.player.x, x, 'Pim waits while the dialogue is open');
+  for (let i = 0; i < 20 && game.dialogue; i++) {
+    input.press('Enter');
+    game.step(STEP);
+    input.release('Enter');
+  }
+  assert.equal(game.dialogue, null);
+  run(game, 0.5);
+  assert.ok(game.player.x > x, 'and moves again afterwards');
+});
+
+test('reaching Oda plays the last story beat, then the sun rises', () => {
+  const { game, input } = newJourney();
+  game.storyPlayed.add('forest');
+  game.storyPlayed.add('sky');
+  const goal = game.level.goal;
+  game.checkpoint = game.level.checkpoints.at(-1);
+  game.respawn();
+  input.press('KeyD');
+  run(game, 2);
+  assert.ok(game.dialogue, 'Oda speaks');
+  input.releaseAll();
+  for (let i = 0; i < 20 && game.dialogue; i++) {
+    input.press('Enter');
+    game.step(STEP);
+    input.release('Enter');
+  }
+  assert.equal(game.state, 'finished');
+  assert.ok(game.player.x < goal.x, 'Pim stops beside Oda');
+  run(game, 4.1);
+  assert.equal(game.sunrise, 1);
+});
+
+test('finishing the tutorial and pressing Enter moves on to the journey', () => {
+  const { game, input } = newGame();
+  const door = game.level.goal;
+  game.player.placeAt({ x: door.x - 20, y: door.y });
+  input.press('KeyD');
+  run(game, 0.5);
+  assert.equal(game.state, 'finished');
+  input.press('Enter');
+  game.step(STEP);
+  assert.equal(game.exit, null, 'too soon: a mashed key does not skip the ending');
+  input.release('Enter');
+  run(game, 1.5);
+  input.press('Enter');
+  game.step(STEP);
+  assert.equal(game.exit, 'journey');
+});
