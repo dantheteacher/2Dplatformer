@@ -57,7 +57,8 @@ export const CONFIG = {
   spells: {
     fireball: {
       speed: 260,
-      lifetime: 1.2, // Seconds before it fizzles out.
+      range: 160, // Pixels (10 tiles) it can fly before it fizzles out.
+      fizzleTime: 0.25, // How long the puff of smoke lasts.
       cooldown: 0.35, // Seconds between casts.
       maxOnScreen: 2,
     },
@@ -91,6 +92,7 @@ export const CONFIG = {
   music: {
     bpm: 90,
     volume: 0.18, // 0 is silent, 1 is full volume.
+    sfxVolume: 0.35, // Sound effects.
   },
 
   camera: {

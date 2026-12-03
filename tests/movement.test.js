@@ -329,7 +329,7 @@ test('a fireball defeats a skeleton in one hit', () => {
   input.press('KeyE');
   run(game, 0.4);
   assert.equal(skeleton.alive, false);
-  assert.equal(game.fireballs.length, 0, 'the fireball goes out on a hit');
+  assert.ok(game.fireballs.every((f) => !f.burning), 'the fireball goes out on a hit');
 });
 
 test('a zombie takes two fireballs, and blocks the way until then', () => {
@@ -517,4 +517,33 @@ test('finishing the tutorial and pressing Enter moves on to the journey', () => 
   input.press('Enter');
   game.step(STEP);
   assert.equal(game.exit, 'journey');
+});
+
+test('a fireball flies at most its range, then fizzles out', () => {
+  const { game, input } = atSection(9); // Flat, open ground.
+  game.player.facing = 1;
+  input.press('KeyE');
+  game.step(STEP);
+  const fireball = game.fireballs[0];
+  const startX = fireball.x;
+  run(game, 2);
+  const flew = fireball.x - startX;
+  const { range } = CONFIG.spells.fireball;
+  assert.ok(flew > range - 5 && flew <= range + 3, `flew ${flew}`);
+  assert.equal(game.fireballs.length, 0, 'and is gone after the puff of smoke');
+});
+
+test('the game reports jumps, embers and lamps as events, for sounds', () => {
+  const { game, input } = newJourney(false);
+  input.press('Space');
+  game.step(STEP);
+  assert.ok(game.events.includes('jump'));
+  const ember = game.level.embers[0];
+  game.player.placeAt({ x: ember.x, y: ember.y + 8 });
+  game.step(STEP);
+  assert.ok(game.events.includes('ember'));
+  const lamp = game.level.checkpoints[0];
+  game.player.placeAt({ x: lamp.x + 8, y: lamp.y });
+  game.step(STEP);
+  assert.ok(game.events.includes('lamp'));
 });

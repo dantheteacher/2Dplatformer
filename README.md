@@ -3,7 +3,7 @@
 A one-level 2D platformer for the browser, made with HTML5 Canvas and plain
 JavaScript. There is nothing to install or build.
 
-**Status:** Milestone 3 of 5. A title menu leads to two levels:
+**Status:** Milestone 4 of 5. A title menu leads to two levels:
 
 - **Tutorial**: ten sections that each teach one skill, ending at a cabin.
 - **The Journey**: the full level. Pim follows teacher Oda, who went to wake
@@ -64,18 +64,25 @@ skeleton or pig in one hit.
   the checkpoint; enemy hits knock you back and make you blink (safe) for a
   moment. Losing all three hearts restarts the whole level from the beginning,
   with hearts refilled.
-- **Fireball** (E): flies straight ahead. A short cooldown, at most two on
-  screen.
+- **Fireball** (E): flies straight ahead up to 10 tiles, then fizzles out in
+  a puff of smoke. A short cooldown, at most two on screen.
 - **Slow time** (hold Q): while held, the world runs at 35% speed, but Pim
   does not. Letting go stops it. Holding drains a 3-second meter (the bar in
   the top right), which refills when you let go. Section 9 has a gate that only
   stays open long enough if you slow time.
 
-## Music
+## Music and sound
 
-`src/music.js` plays an 8-bar loop at 90 BPM, made live with the Web Audio API
-(no sound files). Browsers only allow sound after a key press or click, so it
-starts on your first key. It stops while paused.
+`src/music.js` makes all the sound live with the Web Audio API (no sound
+files). Each zone has its own 8-bar song at 90 BPM: a spooky A-minor tune in the
+forest, a slow D-minor tune with an echo in the cave, and a bright C-major tune
+on the Sky Bridge. Songs change at the next bar line so the beat never
+stumbles. Jumping, stomping, fireballs, getting hurt, embers, lamps, gates,
+plates and slow time each have a short sound effect.
+
+The game itself never plays sound: it lists what happened each frame in
+`game.events`, and `main.js` plays a sound for each one. Browsers only allow
+sound after a key press or click, so it starts on your first key. M mutes it.
 
 ## Code tour
 
@@ -90,6 +97,7 @@ starts on your first key. It stops while paused.
 | `src/level.js` | Turns a level's text map into tiles, enemies, embers |
 | `src/levels/` | The two levels' maps, and the story text |
 | `src/dialogue.js` | The typewriter text box |
+| `src/particles.js` | Dust and sparkles (just for looks) |
 | `src/menu.js` | The title screen |
 | `src/ui.js` | Text and overlays |
 | `src/music.js` | Background music, synthesized live |

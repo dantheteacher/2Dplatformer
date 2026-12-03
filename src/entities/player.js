@@ -98,6 +98,7 @@ export class Player {
       if (this.platform) this.vy += Math.min(this.platform.vy, 0); // Lift boost.
       this.leaveGround();
       this.jumping = true;
+      this.jumped = true; // game.js turns this into a sound, then clears it.
       this.bufferTimer = 0;
       this.coyoteTimer = 0;
     }
@@ -130,11 +131,16 @@ export class Player {
   move(dt, level, platforms) {
     if (moveX(this, this.vx * dt, level)) this.vx = 0;
 
+    const fallSpeed = this.vy;
+    const wasInAir = !this.grounded;
     const hit = moveY(this, this.vy * dt, level, platforms);
     if (hit) this.vy = 0;
 
-    if (hit?.type === 'floor') this.standOn(hit.platform);
-    else this.leaveGround();
+    if (hit?.type === 'floor') {
+      // A real landing (not just walking along), for the dust puff.
+      if (wasInAir && fallSpeed > 150) this.landed = true;
+      this.standOn(hit.platform);
+    } else this.leaveGround();
   }
 
   // On a moving platform, vx is measured relative to the platform. These two

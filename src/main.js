@@ -43,6 +43,7 @@ window.addEventListener('blur', () => game?.pause());
 // Browsers block sound until the player interacts, so start on the first
 // key press or click.
 const music = new Music();
+window.music = music; // For poking at from the browser console.
 const startMusic = () => music.start();
 window.addEventListener('keydown', startMusic, { once: true });
 window.addEventListener('pointerdown', startMusic, { once: true });
@@ -55,6 +56,7 @@ function frame(now) {
   if (menu) {
     menu.update(seconds);
     menu.draw(ctx);
+    music.setSong('forest');
     if (menu.choice) startLevel(menu.choice);
   } else {
     game.advance(seconds);
@@ -62,6 +64,9 @@ function frame(now) {
     // The game decides; the music follows.
     music.setMuted(game.muted);
     music.setPaused(game.state === 'paused');
+    music.setSong(game.zone);
+    for (const event of game.events) music.sfx(event);
+    game.events.length = 0;
     if (game.exit === 'journey') startLevel('journey');
     else if (game.exit === 'menu') {
       game = null;

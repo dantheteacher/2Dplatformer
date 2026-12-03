@@ -9,6 +9,7 @@ import { moveX } from './physics.js';
 import { drawBackground } from './sprites.js';
 import { drawBanner, drawDebug, drawHud, drawPause, drawWorldLabels } from './ui.js';
 import { Dialogue } from './dialogue.js';
+import { Particles } from './particles.js';
 import { TUTORIAL } from './levels/tutorial.js';
 import { JOURNEY, STORY } from './levels/journey.js';
 
@@ -41,6 +42,12 @@ export class Game {
     this.hits = 0; // Hearts lost so far, from pits or enemies (the tests use this).
     this.banner = null; // A short message across the screen: { text, timer }.
     this.exit = null; // main.js watches this: 'menu' or 'journey' to switch screens.
+    // Things that happened this frame, such as 'jump' or 'ember'. main.js plays
+    // a sound for each and empties the list. The game itself makes no sound,
+    // which keeps it simple to test.
+    this.events = [];
+    this.particles = new Particles();
+    this.openGates = 0; // To notice when a gate opens.
 
     // Story
     this.storyOn = story;
@@ -94,6 +101,7 @@ export class Game {
       this.updateWorld(dt);
     } else if (this.state === 'finished') {
       this.time += dt;
+      this.particles.update(dt);
       this.sunrise = Math.min(1, this.sunrise + dt / 4);
       this.player.celebrate(dt, this.level);
       this.camera.update(dt, this.player);
@@ -144,7 +152,11 @@ export class Game {
       if (ember.taken) continue;
       const near = Math.abs(p.x + p.width / 2 - ember.x) < 9
         && Math.abs(p.y + p.height / 2 - ember.y) < 14;
-      if (near) ember.taken = true;
+      if (near) {
+        ember.taken = true;
+        this.emit('ember');
+        this.particles.burst(ember.x, ember.y, 10, '#ffd36b', 60, 40);
+      }
     }
   }
 
@@ -165,17 +177,49 @@ export class Game {
     // Platforms move first, so the player can be carried by them.
     for (const platform of this.platforms) platform.update(worldDt, dt);
     this.player.update(dt, this.input, this.level, this.platforms);
+    this.noticePlayerMoves();
+    const platesWereUp = this.level.switches.map((sw) => sw.timer <= 0);
     this.level.update(worldDt, this.player);
+    if (this.level.switches.some((sw, i) => platesWereUp[i] && sw.timer > 0)) this.emit('plate');
+    this.particles.update(dt);
     for (const enemy of this.enemies) enemy.update(worldDt, this.level, this.player);
     for (const fireball of this.fireballs) fireball.update(dt, this.level);
     this.checkFireballs();
     this.safeTimer -= dt;
     this.checkEnemies();
+    this.noticeGates();
     this.collectEmbers();
     this.updateCheckpoint();
     this.checkStoryTriggers();
     if (this.player.y > this.level.height + 40) this.fellInPit();
     this.camera.update(dt, this.player);
+  }
+
+  emit(event) {
+    this.events.push(event);
+    if (this.events.length > 50) this.events.shift(); // Nobody listening (tests): keep it small.
+  }
+
+  /** Turn the player's jumps and landings into sounds and dust. */
+  noticePlayerMoves() {
+    const p = this.player;
+    if (p.jumped) this.emit('jump');
+    if (p.landed) this.particles.burst(p.x + p.width / 2, p.y + p.height, 5, '#8d86b8', 40, 60);
+    p.jumped = false;
+    p.landed = false;
+  }
+
+  /** A gate that opens (all its enemies beaten) gets a fanfare. */
+  noticeGates() {
+    const open = [...this.level.gates.keys()].filter((c) => this.level.isGateOpen(c)).length;
+    if (open > this.openGates) this.emit('gate');
+    this.openGates = open;
+  }
+
+  /** The zone the player is in, so main.js can pick the music. */
+  get zone() {
+    const column = Math.floor((this.player.x + this.player.width / 2) / CONFIG.tile);
+    return this.level.zones[Math.max(0, Math.min(column, this.level.columns - 1))];
   }
 
   /** 1 normally, smaller while time is slowed. */
@@ -200,7 +244,9 @@ export class Game {
   updateSlow(dt) {
     const { meter, refill, minToStart } = SPELLS.slow;
     const enough = this.slowing ? this.slowMeter > 0 : this.slowMeter >= minToStart;
+    const wasSlowing = this.slowing;
     this.slowing = this.input.held('slow') && enough && this.canSlow();
+    if (this.slowing && !wasSlowing) this.emit('slow');
     if (this.slowing) this.slowMeter = Math.max(0, this.slowMeter - dt);
     else this.slowMeter = Math.min(meter, this.slowMeter + refill * dt);
   }
@@ -212,20 +258,23 @@ export class Game {
 
   castFireball() {
     if (this.fireballCooldown > 0) return;
-    if (this.fireballs.length >= SPELLS.fireball.maxOnScreen) return;
+    if (this.fireballs.filter((f) => f.burning).length >= SPELLS.fireball.maxOnScreen) return;
     const p = this.player;
     const x = p.facing > 0 ? p.x + p.width : p.x;
     this.fireballs.push(new Fireball(x, p.y + p.height / 2, p.facing));
     this.fireballCooldown = SPELLS.fireball.cooldown;
+    this.emit('fireball');
   }
 
   /** A fireball that touches an enemy burns it and goes out. */
   checkFireballs() {
     for (const fireball of this.fireballs) {
       for (const enemy of this.enemies) {
-        if (fireball.alive && enemy.active && overlaps(fireball, enemy)) {
+        if (fireball.burning && enemy.active && overlaps(fireball, enemy)) {
           enemy.burn();
-          fireball.alive = false;
+          fireball.fizzle();
+          this.emit('burn');
+          this.particles.burst(fireball.x + 3, fireball.y + 3, 8, '#ff7a2f', 70);
         }
       }
     }
@@ -260,6 +309,8 @@ export class Game {
     for (const point of this.level.checkpoints) {
       if (point.x > this.checkpoint.x && this.player.x >= point.x) {
         this.checkpoint = point;
+        this.emit('lamp');
+        this.particles.burst(point.x, point.y - 32, 12, '#ffe08a', 50, 20);
       }
     }
     // Reaching the goal ends the level: at the cabin door Pim celebrates
@@ -270,6 +321,7 @@ export class Game {
       this.reachedGoal = true;
       const finish = () => {
         this.state = 'finished';
+        this.emit('win');
         this.player.startCelebrating({ x: stopAt });
       };
       if (this.level.goalType === 'oda') this.playStory('oda', finish);
@@ -291,6 +343,8 @@ export class Game {
       if (p.vy > 0 && feetBefore <= enemyMiddle) {
         enemy.stomp();
         p.bounceOff(enemy, this.input.held('jump'));
+        this.emit('stomp');
+        this.particles.burst(enemy.x + enemy.width / 2, enemy.y, 6, '#e8e4d8', 50);
         continue;
       }
       // Zombies are solid: push the player back out, even while blinking.
@@ -324,6 +378,7 @@ export class Game {
 
   /** At zero hearts the whole level starts again from the beginning. */
   loseHeart() {
+    this.emit('hurt');
     this.hits++;
     this.hearts--;
     if (this.hearts <= 0) this.restartLevel();
@@ -347,6 +402,8 @@ export class Game {
     this.level.reset();
     this.fireballs = [];
     this.slowing = false;
+    this.particles.clear();
+    this.openGates = [...this.level.gates.keys()].filter((c) => this.level.isGateOpen(c)).length;
     this.safeTimer = CONFIG.player.safeTime;
     this.camera.snapTo(this.player);
   }
@@ -370,6 +427,7 @@ export class Game {
       if (enemy.visible) enemy.draw(ctx, view, blend);
     }
     for (const fireball of this.fireballs) fireball.draw(ctx, view, blend);
+    this.particles.draw(ctx, view, blend);
     // Blink while enemies can't hurt you.
     const blink = this.state === 'playing' && this.safeTimer > 0
       && Math.floor(this.safeTimer * 10) % 2 === 0;
