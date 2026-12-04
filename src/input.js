@@ -4,12 +4,9 @@
 // so controls can be changed in one place.
 
 const KEY_TO_ACTION = {
-  KeyA: 'left',
   ArrowLeft: 'left',
-  KeyD: 'right',
   ArrowRight: 'right',
   Space: 'jump',
-  KeyW: 'jump',
   ArrowUp: 'jump',
   Escape: 'pause',
   KeyR: 'restart',
@@ -17,9 +14,8 @@ const KEY_TO_ACTION = {
   KeyM: 'mute',
   Enter: 'confirm',
   ArrowDown: 'down',
-  KeyS: 'down',
   KeyE: 'fireball',
-  KeyQ: 'slow',
+  KeyW: 'slow', // Hold to slow time.
   KeyF: 'ice', // Oda only (bonus level).
   KeyB: 'bonus', // Menu: start the bonus level even while locked (for testing).
   // Testing shortcuts: jump straight to the start of section 1 to 9.

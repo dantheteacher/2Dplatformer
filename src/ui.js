@@ -52,7 +52,7 @@ export function drawHud(ctx, game) {
   ctx.fillRect(SCREEN_W - 84, 8, 8, 8);
   drawText(ctx, 'E', SCREEN_W - 73, 8, { color: '#bdb6e6' });
 
-  // Slow motion: a meter that drains while Q is held and refills otherwise.
+  // Slow motion: a meter that drains while W is held and refills otherwise.
   // Bright while in use, dim while too empty to start.
   const fill = game.slowMeter / spells.slow.meter;
   let color = '#6fa3ff';
@@ -62,7 +62,7 @@ export function drawHud(ctx, game) {
   ctx.fillRect(SCREEN_W - 56, 9, 36, 6);
   ctx.fillStyle = color;
   ctx.fillRect(SCREEN_W - 56, 9, Math.round(36 * fill), 6);
-  drawText(ctx, 'Q', SCREEN_W - 16, 8, { color: '#bdb6e6' });
+  drawText(ctx, 'W', SCREEN_W - 16, 8, { color: '#bdb6e6' });
 }
 
 /** A small pixel heart, 11 by 9. */
@@ -98,8 +98,8 @@ export function drawPause(ctx) {
   const middle = { align: 'center' };
   drawText(ctx, 'PAUSED', SCREEN_W / 2, 80, { ...middle, size: 20 });
   const lines = [
-    'Move: A/D or arrows    Jump: Space, W or Up',
-    'Fireball: E    Slow time: Q    Ice blast: F (Oda)',
+    'Move: left / right arrows    Jump: Space or Up',
+    'Fireball: E    Slow time: hold W    Ice blast: F (Oda)',
     'Oda can double jump: press jump again in the air',
     'Esc: resume    R: restart from checkpoint    Enter: menu',
     '1-9: jump to a section    L: the Lich    0: debug numbers',

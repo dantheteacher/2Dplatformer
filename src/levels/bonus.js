@@ -1,7 +1,7 @@
 // bonus.js - the bonus level, unlocked by finding all 20 embers.
 //
 // The sun is up, and teacher Oda walks Pim home. You play as Oda, who has
-// every spell: fireball (E), slow time (Q), a double jump, and ice blast (F).
+// every spell: fireball (E), slow time (W), a double jump, and ice blast (F).
 // Pim tags along behind her. The way home runs backwards through the zones:
 //
 //   Sky Bridge     sections 1-3    learn the double jump and the ice blast

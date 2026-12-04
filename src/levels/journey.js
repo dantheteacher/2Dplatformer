@@ -134,7 +134,7 @@ export const JOURNEY = {
       ],
     },
     {
-      // Step on the plate, hold Q, and run before the gate shuts.
+      // Step on the plate, hold W, and run before the gate shuts.
       zone: 'cave',
       ceiling: 8,
       width: 26,

@@ -42,7 +42,7 @@ function atFirstPit() {
   const edge = 36 * TILE;
   game.player.placeAt({ x: edge - 40, y: 17 * TILE });
   game.player.vx = CONFIG.player.maxSpeed;
-  input.press('KeyD');
+  input.press('ArrowRight');
   while (game.player.grounded) game.step(STEP);
   return { game, input };
 }
@@ -58,12 +58,12 @@ test('the player stands still on the ground', () => {
 
 test('running builds up to top speed and slides to a stop', () => {
   const { game, input } = newGame();
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 0.1);
   assert.ok(game.player.vx > 0 && game.player.vx < CONFIG.player.maxSpeed);
   run(game, 0.2);
   assert.equal(game.player.vx, CONFIG.player.maxSpeed);
-  input.release('KeyD');
+  input.release('ArrowRight');
   run(game, 0.05);
   assert.ok(game.player.vx > 0, 'should still be sliding');
   run(game, 0.3);
@@ -113,7 +113,7 @@ test('jump buffer: a slightly early press jumps on landing', () => {
 test('the same inputs give the same result at any frame rate', () => {
   const results = [30, 60, 144, 240].map((fps) => {
     const { game, input } = newGame();
-    input.press('KeyD');
+    input.press('ArrowRight');
     input.press('Space');
     for (let i = 0; i < fps; i++) game.advance(1 / fps);
     return game.player.x;
@@ -125,7 +125,7 @@ test('the same inputs give the same result at any frame rate', () => {
 
 test('walls block the player', () => {
   const { game, input } = newGame();
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 2);
   assert.equal(game.player.x + game.player.width, 7 * TILE);
 });
@@ -165,7 +165,7 @@ test('falling into a pit returns you to the last checkpoint', () => {
 
 test('pausing freezes the world, and R restarts', () => {
   const { game, input } = newGame();
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 0.3);
   input.press('Escape');
   game.step(STEP);
@@ -217,7 +217,7 @@ test('touching a skeleton from the side costs a heart and knocks you back', () =
   const skeleton = game.enemies.find((e) => e.constructor.name === 'Skeleton');
   game.safeTimer = 0;
   game.player.placeAt({ x: skeleton.x - 20, y: skeleton.y + skeleton.height });
-  input.press('KeyD');
+  input.press('ArrowRight');
   let knockedBack = false;
   run(game, 0.5, () => { knockedBack ||= game.player.vx < 0; });
   assert.equal(game.hearts, CONFIG.player.hearts - 1);
@@ -335,7 +335,7 @@ test('a fireball defeats a skeleton in one hit', () => {
 test('a zombie takes two fireballs, and blocks the way until then', () => {
   const { game, input } = atSection(8);
   const zombie = game.enemies.find((e) => e.constructor.name === 'Zombie');
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 3);
   assert.ok(game.player.x + game.player.width <= zombie.x + 1, 'should not pass the zombie');
   input.releaseAll();
@@ -357,23 +357,23 @@ test('slow motion slows the world but not the player', () => {
   const { game, input } = newGame();
   const platform = game.platforms[0];
   const before = platform.time;
-  input.press('KeyQ');
-  input.press('KeyD');
+  input.press('KeyW');
+  input.press('ArrowRight');
   run(game, 0.3);
   assert.ok(Math.abs(platform.time - before - 0.3 * CONFIG.spells.slow.scale) < 0.01);
   assert.equal(game.player.vx, CONFIG.player.maxSpeed);
-  input.release('KeyD');
-  input.release('KeyQ');
+  input.release('ArrowRight');
+  input.release('KeyW');
   game.step(STEP);
   assert.equal(game.timeScale, 1, 'letting go stops it at once');
-  input.press('KeyQ');
+  input.press('KeyW');
   game.step(STEP);
   assert.equal(game.timeScale, CONFIG.spells.slow.scale, 'holding again restarts it');
   run(game, CONFIG.spells.slow.meter);
   assert.equal(game.timeScale, 1, 'an empty meter stops it, even while held');
-  input.release('KeyQ');
+  input.release('KeyW');
   run(game, 0.2);
-  input.press('KeyQ');
+  input.press('KeyW');
   game.step(STEP);
   assert.equal(game.timeScale, 1, 'it needs to refill a little first');
 });
@@ -395,7 +395,7 @@ test('reaching the cabin door ends the level with Pim hopping for joy', () => {
   const { game, input } = newGame();
   const door = game.level.goal;
   game.player.placeAt({ x: door.x - 40, y: door.y });
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 1);
   assert.equal(game.state, 'finished');
   assert.ok(game.player.celebrating);
@@ -467,7 +467,7 @@ test('dialogue freezes the world until the player reads through it', () => {
   game.step(STEP);
   assert.ok(game.dialogue, 'the first story beat opens at the start');
   const { x } = game.player;
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 1);
   assert.equal(game.player.x, x, 'Pim waits while the dialogue is open');
   for (let i = 0; i < 20 && game.dialogue; i++) {
@@ -487,7 +487,7 @@ test('reaching Oda plays the last story beat, then the sun rises', () => {
   const goal = game.level.goal;
   game.checkpoint = game.level.checkpoints.at(-1);
   game.respawn();
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 2);
   assert.ok(game.dialogue, 'Oda speaks');
   input.releaseAll();
@@ -506,7 +506,7 @@ test('finishing the tutorial and pressing Enter moves on to the journey', () => 
   const { game, input } = newGame();
   const door = game.level.goal;
   game.player.placeAt({ x: door.x - 20, y: door.y });
-  input.press('KeyD');
+  input.press('ArrowRight');
   run(game, 0.5);
   assert.equal(game.state, 'finished');
   input.press('Enter');

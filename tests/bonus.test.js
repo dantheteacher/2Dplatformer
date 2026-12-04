@@ -219,8 +219,8 @@ test('the Lich can be beaten in a real fight by just casting fireballs', () => {
     const lx = boss.x + boss.width / 2;
     const goal = Math.max(island.left, Math.min(island.right, lx - Math.sign(lx - px) * 40));
     input.releaseAll();
-    if (px < goal - 6) input.press('KeyD');
-    else if (px > goal + 6) input.press('KeyA');
+    if (px < goal - 6) input.press('ArrowRight');
+    else if (px > goal + 6) input.press('ArrowLeft');
     else p.facing = Math.sign(lx - px) || 1;
     if (Math.round(seconds / STEP) % 10 === 0) input.press('KeyE');
     game.step(STEP);
@@ -236,7 +236,7 @@ test('finishing the journey with all 20 embers unlocks the bonus level', () => {
     game.level.embers.forEach((ember, i) => { ember.taken = all || i > 0; });
     game.checkpoint = game.level.checkpoints.at(-1);
     game.respawn();
-    input.press('KeyD');
+    input.press('ArrowRight');
     run(game, 2);
     input.releaseAll();
     assert.equal(game.state, 'finished');

@@ -39,12 +39,12 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 | Action | Keys |
 |---|---|
-| Move | A / D or left / right arrows |
-| Jump (hold for higher) | Space, W or up arrow |
+| Move | Left / right arrows |
+| Jump (hold for higher) | Space or up arrow |
 | Pause | Esc |
 | Restart from checkpoint | R |
 | Fireball | E |
-| Slow time | Q |
+| Slow time (hold) | W |
 | Music on / off | M |
 | Menu: choose / start | Up and Down, Enter |
 | Next line of dialogue | Space or Enter |
@@ -96,7 +96,7 @@ skeleton or pig in one hit.
   with hearts refilled.
 - **Fireball** (E): flies straight ahead up to 10 tiles, then fizzles out in
   a puff of smoke. A short cooldown, at most two on screen.
-- **Slow time** (hold Q): while held, the world runs at 35% speed, but Pim
+- **Slow time** (hold W): while held, the world runs at 35% speed, but Pim
   does not. Letting go stops it. Holding drains a 3-second meter (the bar in
   the top right), which refills when you let go. Section 9 has a gate that only
   stays open long enough if you slow time.

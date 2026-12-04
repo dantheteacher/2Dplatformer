@@ -134,7 +134,7 @@ export const TUTORIAL = {
   {
     // Stepping on the plate opens the gate for 1.2 seconds of world time. That is
     // not long enough to run there, unless time is slowed (Pim isn't slowed).
-    label: '9. Step on the plate, hold Q to slow time, and run',
+    label: '9. Step on the plate, hold W to slow time, and run',
     width: 34,
     rows: [
       '.C..P..................T..........',

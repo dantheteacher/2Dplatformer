@@ -9,9 +9,9 @@ import { CONFIG } from '../src/config.js';
 import { Fireball } from '../src/entities/fireball.js';
 
 const MOVES = [
-  ['KeyD'], ['KeyD', 'Space'], [], ['Space'], ['KeyA'], ['KeyA', 'Space'],
-  ['KeyE'], ['KeyD', 'KeyE'], ['KeyD', 'KeyQ'], // Spells: fireball, slow time (held).
-  ['KeyF'], ['KeyD', 'KeyF'], ['KeyD', 'Space', 'KeyF'], // Ice blast (Oda only).
+  ['ArrowRight'], ['ArrowRight', 'Space'], [], ['Space'], ['ArrowLeft'], ['ArrowLeft', 'Space'],
+  ['KeyE'], ['ArrowRight', 'KeyE'], ['ArrowRight', 'KeyW'], // Spells: fireball, slow time (held).
+  ['KeyF'], ['ArrowRight', 'KeyF'], ['ArrowRight', 'Space', 'KeyF'], // Ice blast (Oda only).
 ];
 
 // Game values that change while playing, besides the objects saved below.
@@ -95,7 +95,7 @@ export function solve(maxTries = 60000, setup = () => {}, options = {}, untilX =
       // Only try a spell where it could make a difference, to keep the search small.
       if (keys.includes('KeyE') && !enemyNear(from)) continue;
       if (keys.includes('KeyF') && !(game.hasIce && enemyNear(from))) continue;
-      if (keys.includes('KeyQ') && !slowUseful(game, from)) continue;
+      if (keys.includes('KeyW') && !slowUseful(game, from)) continue;
       load(game, from);
       input.releaseAll();
       input.justPressed.clear();
