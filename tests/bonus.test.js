@@ -191,16 +191,16 @@ test('fire hurts the Lich; stomping only works while it is frozen', () => {
 test('at half health the Lich summons its guards; beating it opens the way home', () => {
   const { game } = atSection(10);
   const boss = lich(game);
-  const gate = [...game.level.gates.keys()].at(-1);
+  const exit = [...game.level.geysers.keys()].at(-1);
   assert.ok(boss.minions.every((m) => m.dormant), 'guards hidden at first');
-  assert.ok(!game.level.isGateOpen(gate), 'the gate to the cabin is shut');
+  assert.ok(game.level.isSolid(exit, 16), 'a lava geyser blocks the way to the cabin');
   while (boss.health > boss.maxHealth / 2) boss.burn();
   assert.ok(boss.angry);
   assert.ok(boss.minions.every((m) => !m.dormant && m.alive), 'guards summoned');
   while (boss.alive) boss.burn();
   assert.ok(boss.minions.every((m) => !m.alive), 'guards crumble with it');
   game.step(STEP);
-  assert.ok(game.level.isGateOpen(gate), 'the gate opens');
+  assert.ok(!game.level.isSolid(exit, 16), 'the geyser dies down');
   assert.ok(game.events.includes('bossDown'));
 });
 
@@ -209,7 +209,7 @@ test('the Lich can be beaten in a real fight by just casting fireballs', () => {
   const boss = lich(game);
   // A simple bot on the middle floor: face the Lich, stay within range, cast.
   // It can't be hurt, so this only checks that the fight can be won.
-  const island = { left: 240.8 * TILE, right: 249.2 * TILE };
+  const island = { left: 233 * TILE, right: 256 * TILE }; // Inside the geysers.
   game.player.placeAt({ x: 244 * TILE, y: 17 * TILE });
   let seconds = 0;
   while (boss.alive && seconds < 90) {
@@ -270,4 +270,30 @@ test('the menu keeps the bonus locked, but B starts it anyway for testing', () =
   input.press('KeyB');
   other.update(STEP);
   assert.equal(other.choice, 'bonus');
+});
+
+test('the Lich hall has no lava or pits, and two geysers trap you in until the Lich falls', () => {
+  const { game, input } = atSection(10);
+  const boss = lich(game);
+  const [entry, exit] = [...game.level.geysers.keys()];
+  const hall = game.level.checkpoints[8].x / TILE;
+  for (let column = Math.floor(hall); column < exit; column++) {
+    assert.ok(game.level.isSolid(column, 17), `floor at column ${column}`);
+    for (let row = 0; row < 20; row++) assert.ok(!game.level.isLava(column, row));
+  }
+  assert.ok(!game.level.isSolid(entry, 16), 'the way in is open while the Lich sleeps');
+  input.press('ArrowRight');
+  run(game, 1.2);
+  input.releaseAll();
+  assert.ok(boss.awake);
+  assert.ok(game.level.isSolid(entry, 16), 'the geyser behind you erupts');
+  assert.ok(game.events.includes('geyser'));
+  // Walking back into it hurts.
+  game.safeTimer = 0;
+  const hits = game.hits;
+  input.press('ArrowLeft');
+  run(game, 1.5);
+  input.releaseAll();
+  assert.ok(game.hits > hits, 'touching the geyser hurts');
+  assert.ok(game.player.x > (entry + 1) * TILE - 1, 'and you stay inside the hall');
 });

@@ -84,7 +84,9 @@ skeleton or pig in one hit.
   takes 1 health. Stomping only works while it is frozen, and then takes 4.
   It breaks free after 2 seconds and can't be frozen again straight away. At
   half health it summons two skeleton guards and throws three orbs at a time.
-  Beating it crumbles the guards and opens the gate to the cabin.
+  Its hall has a solid floor with no lava or pits. When it wakes, a lava
+  geyser erupts behind you and another blocks the exit; touching one hurts.
+  Beating it crumbles the guards and the geysers die down.
 - Code: `src/levels/bonus.js` (map and story), `src/entities/lich.js` (boss and
   orbs), `src/progress.js` (the unlock), and `tests/bonus.test.js`.
 

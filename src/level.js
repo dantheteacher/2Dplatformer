@@ -19,6 +19,9 @@
 // Bonus level only:
 //   w  wraith                 ~  lava (costs a heart, like a pit)
 //   L  the Lich (boss)        m  a skeleton guard the Lich summons later
+//   {  lava geyser that erupts behind you when the Lich wakes up
+//   }  lava geyser that blocks the way out until the Lich is beaten
+//   (Both fill their column up to the ceiling, like gates, and hurt to touch.)
 //
 // A section can also have:
 //   platforms  moving platforms (see MovingPlatform)
@@ -37,7 +40,7 @@ import { MovingPlatform } from './entities/platform.js';
 import { FlyingPig, Skeleton, Wraith, Zombie } from './entities/enemies.js';
 import { Lich } from './entities/lich.js';
 import {
-  drawBars, drawCabin, drawEmber, drawGround, drawLamp, drawLava, drawLedge, drawOda,
+  drawBars, drawCabin, drawEmber, drawGeyser, drawGround, drawLamp, drawLava, drawLedge, drawOda,
 } from './sprites.js';
 
 const TILE = CONFIG.tile;
@@ -73,6 +76,7 @@ class Level {
     this.gates = new Map(); // column -> the enemies that must fall to open it
     this.switches = []; // One per section with a plate: { plates, timer }
     this.timedGates = new Map(); // column -> its switch
+    this.geysers = new Map(); // column -> { local, entry }: see isGeyserActive
     this.zones = Array(columns).fill('forest'); // Which art each column uses.
     this.embers = []; // { x, y, taken }
     this.storyTriggers = []; // { x, id }: play story `id` when the player passes x.
@@ -131,6 +135,11 @@ class Level {
       case '.': break;
       case '#':
       case '=': this.grid[row][column] = symbol; break;
+      case '{':
+      case '}':
+        for (let r = row; r >= 0 && this.grid[r][column] !== '#'; r--) this.grid[r][column] = symbol;
+        this.geysers.set(column, { local, entry: symbol === '{' });
+        break;
       case 'G':
         // Fill the column from here up to the top, so it can't be jumped over.
         for (let r = row; r >= 0 && this.grid[r][column] !== '#'; r--) this.grid[r][column] = 'G';
@@ -169,7 +178,30 @@ class Level {
     const tile = this.grid[row][column];
     if (tile === 'G') return !this.isGateOpen(column);
     if (tile === 'T') return this.timedGates.get(column).timer <= 0;
+    if (tile === '{' || tile === '}') return this.isGeyserActive(column);
     return tile === '#';
+  }
+
+  /**
+   * Geysers belong to the Lich in their section. The exit geyser erupts for
+   * as long as the Lich lives; the entry one only once it has woken up, so
+   * you can walk in, but not back out, until the fight is over.
+   */
+  isGeyserActive(column) {
+    const { local, entry } = this.geysers.get(column);
+    const boss = local.enemies.find((enemy) => enemy.isBoss);
+    if (!boss?.alive) return false;
+    return entry ? boss.awake : true;
+  }
+
+  /** The column of an erupting geyser this box is touching, or -1. */
+  touchingGeyser(body) {
+    for (const column of this.geysers.keys()) {
+      if (!this.isGeyserActive(column)) continue;
+      const left = column * TILE;
+      if (body.x + body.width >= left - 1 && body.x <= left + TILE + 1) return column;
+    }
+    return -1;
   }
 
   /**
@@ -267,7 +299,10 @@ class Level {
       else drawBars(ctx, x, y, '#2f7f7a', '#8fe8df'); // Magic teal
       return;
     }
-    if (tile === '~') {
+    if (tile === '{' || tile === '}') {
+      const bottom = this.grid[row + 1]?.[column] === '#';
+      drawGeyser(ctx, column, x, y, this.isGeyserActive(column), bottom, this.time);
+    } else if (tile === '~') {
       drawLava(ctx, column, x, y, this.grid[row - 1]?.[column] !== '~', this.time);
     } else if (this.isLedge(column, row)) {
       drawLedge(ctx, x, y, this.zones[column]);

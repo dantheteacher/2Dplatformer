@@ -7,7 +7,8 @@
 //   Sky Bridge     sections 1-3    learn the double jump and the ice blast
 //   Crystal Cave   sections 4-5    the first wraiths
 //   Dead Forest    sections 6-7    a gate fight, wraiths over a pit
-//   Lich's castle  sections 8-10   lava, then the Lich in its hall
+//   Lich's castle  sections 8-10   lava, then the Lich in its hall between
+//                                  two lava geysers
 //   Home           section 11      the cabin
 //
 // `strength: 2` doubles every enemy's health. The map symbols are explained
@@ -168,20 +169,22 @@ export const BONUS = {
       ],
     },
     {
-      // The Lich's hall. The gate on the right opens when the Lich falls.
+      // The Lich's hall: a solid floor, no pits. When the Lich wakes, a lava
+      // geyser erupts behind you ({), and another blocks the way out (}),
+      // until the Lich is beaten.
       zone: 'castle',
       story: 'lich',
       ceiling: 6,
       width: 32,
-      lichAnchors: [5, 17, 27],
+      lichAnchors: [6, 17, 27],
       rows: [
         '................................',
         '................................',
-        '...====.................====....',
+        '.....====...............====....',
         '................................',
         '................................',
-        '.C............m..L.........m.G..',
-        ...pillars('#########~~~##########~~~#######', 3),
+        '.C.{..........m..L.........m..}.',
+        ...ground(32),
       ],
     },
 

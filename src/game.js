@@ -209,6 +209,7 @@ export class Game {
     this.updateCheckpoint();
     this.checkStoryTriggers();
     if (this.player.y > this.level.height + 40 || this.level.touchesLava(this.player)) this.fellInPit();
+    this.checkGeysers();
     this.camera.update(dt, this.player);
   }
 
@@ -366,9 +367,22 @@ export class Game {
     this.orbs = this.orbs.filter((orb) => orb.alive);
   }
 
-  /** When the Lich falls: a fanfare, and the gate to the cabin opens. */
+  /** Touching an erupting geyser hurts and throws you back into the hall. */
+  checkGeysers() {
+    const column = this.level.touchingGeyser(this.player);
+    if (column < 0 || this.safeTimer > 0) return;
+    const middle = this.player.x + this.player.width / 2;
+    this.hurt(middle < (column + 0.5) * CONFIG.tile ? -1 : 1);
+  }
+
+  /** The Lich wakes (the geysers erupt), and later falls (they die down). */
   noticeBoss() {
-    if (!this.boss || this.boss.alive || this.bossBeaten) return;
+    if (!this.boss) return;
+    if (this.boss.awake && !this.bossWoke) {
+      this.bossWoke = true;
+      this.emit('geyser');
+    }
+    if (this.boss.alive || this.bossBeaten) return;
     this.bossBeaten = true;
     this.orbs = [];
     this.emit('bossDown');
@@ -509,6 +523,7 @@ export class Game {
     this.fireballs = [];
     this.orbs = [];
     this.bossBeaten = false;
+    this.bossWoke = false;
     this.follower?.clear();
     this.slowing = false;
     this.particles.clear();

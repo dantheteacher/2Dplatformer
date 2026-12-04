@@ -11,8 +11,8 @@
 //     4 health. After breaking free it can't be frozen again for a moment.
 //   - At half health it gets angry: it summons its two skeleton guards, and
 //     throws three orbs at a time, more often.
-//   - When it is defeated its guards crumble too, and the gate to the cabin
-//     opens (the gate is in its section, see level.js).
+//   - When it is defeated its guards crumble too, and the lava geyser to the cabin
+//     dies down (the geysers are in its section, see level.js).
 
 import { CONFIG } from '../config.js';
 import { Enemy, drawIceBlock } from './enemies.js';
@@ -71,7 +71,7 @@ export class Lich extends Enemy {
     const middle = (body) => body.x + body.width / 2;
     if (!this.awake) {
       // Wakes when the player walks into the hall.
-      if (Math.abs(middle(player) - middle(this)) < 13 * CONFIG.tile) this.awake = true;
+      if (Math.abs(middle(player) - middle(this)) < 12 * CONFIG.tile) this.awake = true;
       else return;
     }
     this.facing = middle(player) < middle(this) ? -1 : 1;

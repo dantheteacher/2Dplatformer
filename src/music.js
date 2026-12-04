@@ -264,6 +264,7 @@ export class Music {
       case 'freeze': notes(['E6', 'G6', 'B6'], 0.04, 'sine', 0.18); break; // Crystal tinkle
       case 'shatter': play(1300, 250, 0.15, 'square', 0.07); break;
       case 'orb': play(180, 420, 0.25, 'sine', 0.16); break; // Eerie rising "whoo"
+      case 'geyser': play(140, 50, 0.7, 'sawtooth', 0.14); break; // Low rumble
       case 'teleport': play(260, 1100, 0.3, 'sine', 0.08); break;
       case 'summon': notes(['E3', 'D#3', 'E3', 'B2'], 0.08, 'sawtooth', 0.06); break;
       case 'bossDown': notes(['E4', 'B4', 'E5', 'G5', 'B5', 'E6'], 0.11, 'triangle', 0.3); break;

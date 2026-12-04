@@ -886,6 +886,33 @@ export function drawLava(ctx, column, x, y, top, time) {
   ctx.fillRect(x, y - 6, TILE, 6);
 }
 
+/**
+ * One tile of a lava geyser. Erupting: a roaring column of lava from floor to
+ * ceiling. Quiet: only a small vent on the floor that bubbles.
+ */
+export function drawGeyser(ctx, column, x, y, erupting, bottom, time) {
+  if (!erupting) {
+    if (!bottom) return;
+    ctx.fillStyle = '#3a1418';
+    ctx.fillRect(x + 3, y + TILE - 3, TILE - 6, 3);
+    const bubble = Math.floor(time * 3 + column) % 3;
+    ctx.fillStyle = '#ff6a2a';
+    ctx.fillRect(x + 5 + bubble * 2, y + TILE - 4 - bubble, 2, 2);
+    return;
+  }
+  ctx.fillStyle = 'rgba(255, 120, 40, 0.3)'; // Heat glow on both sides
+  ctx.fillRect(x - 4, y, TILE + 8, TILE);
+  ctx.fillStyle = '#c2361f';
+  ctx.fillRect(x + 1, y, TILE - 2, TILE);
+  for (let i = 0; i < 4; i++) {
+    // Bright blobs racing upwards.
+    const rise = Math.floor((time * 90 + i * 23 + y) % TILE);
+    const sway = Math.round(Math.sin(time * 8 + i + y) * 2);
+    ctx.fillStyle = i % 2 === 0 ? '#ff6a2a' : '#ffd36b';
+    ctx.fillRect(x + 4 + (i % 2) * 5 + sway, y + TILE - rise, 3, 3);
+  }
+}
+
 function drawHills(ctx, view, speed, baseY, size, color) {
   const { width, height } = CONFIG.screen;
   const shift = view.x * speed;
