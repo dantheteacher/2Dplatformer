@@ -576,7 +576,8 @@ export class Game {
   drawEnding(ctx) {
     if (this.levelName === 'tutorial') {
       drawBanner(ctx, 'Pim made it home safe! Tutorial complete.', 34);
-      drawBanner(ctx, 'Press Enter to start the journey, or 1 to replay', 64);
+      const replay = CONFIG.devShortcuts ? ', or 1 to replay' : '';
+      drawBanner(ctx, `Press Enter to start the journey${replay}`, 64);
     } else if (this.levelName === 'bonus') {
       drawBanner(ctx, 'Oda and Pim are home! Bonus level complete.', 34);
       drawBanner(ctx, 'Thanks for playing. Press Enter for the menu', 64);

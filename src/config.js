@@ -5,6 +5,11 @@
 // One tile is 16 pixels.
 
 export const CONFIG = {
+  // Testing shortcuts: number keys and L jump to sections, B starts the bonus
+  // level from the menu even while locked, 0 shows debug numbers. True only
+  // in the developer build (DevOption); false in the public release.
+  devShortcuts: false,
+
   screen: {
     width: 480, // The game is drawn at this small size, then scaled up.
     height: 270,

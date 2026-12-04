@@ -9,6 +9,7 @@ import { Input } from '../src/input.js';
 import { Menu } from '../src/menu.js';
 import { solve } from './solver.js';
 
+CONFIG.devShortcuts = true; // The tests use the section shortcuts.
 const STEP = CONFIG.loop.step;
 const TILE = CONFIG.tile;
 
@@ -296,4 +297,24 @@ test('the Lich hall has no lava or pits, and two geysers trap you in until the L
   input.releaseAll();
   assert.ok(game.hits > hits, 'touching the geyser hurts');
   assert.ok(game.player.x > (entry + 1) * TILE - 1, 'and you stay inside the hall');
+});
+
+test('with dev shortcuts off (the public release), the testing keys do nothing', () => {
+  CONFIG.devShortcuts = false;
+  try {
+    const input = new Input();
+    const menu = new Menu(input);
+    input.press('KeyB');
+    menu.update(STEP);
+    assert.equal(menu.choice, null, 'B does not start the bonus level');
+    const { game } = newBonus();
+    const { x } = game.player;
+    for (const key of ['Digit5', 'KeyL', 'Digit0']) tap(game, input, key);
+    const g2 = new Game(input, { level: 'bonus', story: false });
+    tap(g2, input, 'KeyL');
+    assert.equal(g2.player.x, x, 'L does not jump to the Lich');
+    assert.ok(!g2.showDebug, '0 does not show debug numbers');
+  } finally {
+    CONFIG.devShortcuts = true;
+  }
 });

@@ -19,8 +19,7 @@ Pixel art, hearts and a HUD, two spells, and background music are all in.
   Oda has fireball, slow time, a **double jump** and an **ice blast** (F).
   Every enemy has double health (small pips show it), wraiths drift through
   walls, the castle has lava, and the Lich boss guards the cabin door.
-  For testing, press **B** on the title menu to start it even while locked,
-  and **L** inside it to jump straight to the Lich.
+  The developer build adds testing shortcuts (see below).
 
 ## Run it
 
@@ -50,10 +49,6 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 | Next line of dialogue | Space or Enter |
 | Ice blast (Oda, bonus level) | F |
 | Double jump (Oda) | jump again in mid-air |
-| Start the bonus level (menu, testing) | B |
-| Jump to the Lich (bonus level, testing) | L |
-| Show live speed and timers | 0 |
-| Jump to a checkpoint (for testing) | 1 to 9 |
 
 ## Enemies
 
@@ -70,6 +65,18 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 Holding jump as you land on an enemy bounces you higher. A fireball defeats a
 skeleton or pig in one hit.
+
+### Testing shortcuts (developer build only)
+
+These work only when `devShortcuts` is `true` in `src/config.js`. The public
+release ships with it set to `false`.
+
+| Action | Keys |
+|---|---|
+| Jump to a section's checkpoint | 1 to 9 |
+| Jump to the Lich (bonus level) | L |
+| Start the bonus level from the menu, even while locked | B |
+| Show live speed and timers | 0 |
 
 ## The bonus level
 

@@ -7,6 +7,7 @@ import { Game } from '../src/game.js';
 import { Input } from '../src/input.js';
 import { solve } from './solver.js';
 
+CONFIG.devShortcuts = true; // The tests use the section shortcuts.
 const STEP = CONFIG.loop.step;
 const TILE = CONFIG.tile;
 

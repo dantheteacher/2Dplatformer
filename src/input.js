@@ -3,6 +3,8 @@
 // The rest of the game asks "is JUMP held?" and never mentions a real key,
 // so controls can be changed in one place.
 
+import { CONFIG } from './config.js';
+
 const KEY_TO_ACTION = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
@@ -10,15 +12,20 @@ const KEY_TO_ACTION = {
   ArrowUp: 'jump',
   Escape: 'pause',
   KeyR: 'restart',
-  Digit0: 'debug',
   KeyM: 'mute',
   Enter: 'confirm',
   ArrowDown: 'down',
   KeyE: 'fireball',
   KeyW: 'slow', // Hold to slow time.
   KeyF: 'ice', // Oda only (bonus level).
+};
+
+// Testing shortcuts. They only work when CONFIG.devShortcuts is true (the
+// developer build); the public release leaves it false.
+const DEV_KEYS = {
+  Digit0: 'debug', // Live speed and timer numbers.
   KeyB: 'bonus', // Menu: start the bonus level even while locked (for testing).
-  // Testing shortcuts: jump straight to the start of section 1 to 9.
+  // Jump straight to the start of section 1 to 9.
   Digit1: 'section1',
   Digit2: 'section2',
   Digit3: 'section3',
@@ -31,6 +38,10 @@ const KEY_TO_ACTION = {
   KeyL: 'section10', // In the bonus level: straight to the Lich's hall.
 };
 
+function actionFor(code) {
+  return KEY_TO_ACTION[code] ?? (CONFIG.devShortcuts ? DEV_KEYS[code] : undefined);
+}
+
 export class Input {
   constructor() {
     this.keysDown = new Set(); // Physical keys held right now.
@@ -42,7 +53,7 @@ export class Input {
     target.addEventListener('keydown', (event) => {
       // Leave browser shortcuts such as Cmd+R and Ctrl+W alone.
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (!(event.code in KEY_TO_ACTION)) return;
+      if (!actionFor(event.code)) return;
       event.preventDefault(); // Stops Space and the arrows scrolling the page.
       if (!event.repeat) this.press(event.code);
     });
@@ -58,7 +69,7 @@ export class Input {
 
   press(code) {
     this.keysDown.add(code);
-    this.justPressed.add(KEY_TO_ACTION[code]);
+    this.justPressed.add(actionFor(code));
   }
 
   release(code) {
@@ -72,7 +83,7 @@ export class Input {
   /** True for as long as any key for this action is held. */
   held(action) {
     for (const code of this.keysDown) {
-      if (KEY_TO_ACTION[code] === action) return true;
+      if (actionFor(code) === action) return true;
     }
     return false;
   }

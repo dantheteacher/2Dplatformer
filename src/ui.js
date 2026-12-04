@@ -102,9 +102,9 @@ export function drawPause(ctx) {
     'Fireball: E    Slow time: hold W    Ice blast: F (Oda)',
     'Oda can double jump: press jump again in the air',
     'Esc: resume    R: restart from checkpoint    Enter: menu',
-    '1-9: jump to a section    L: the Lich    0: debug numbers',
     'M: music on / off',
   ];
+  if (CONFIG.devShortcuts) lines.push('Dev: 1-9 sections, L the Lich, 0 debug, B bonus (menu)');
   lines.forEach((line, i) => drawText(ctx, line, SCREEN_W / 2, 110 + i * 15, middle));
 }
 
