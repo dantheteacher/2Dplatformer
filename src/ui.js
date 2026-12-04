@@ -38,6 +38,13 @@ export function drawHud(ctx, game) {
     drawText(ctx, `${game.embersTaken}/${total}`, SCREEN_W / 2 - 12, 8, { color: '#ffd36b' });
   }
 
+  // Ice blast (Oda only): a light blue icon, dim while it cools down.
+  if (game.hasIce) {
+    ctx.fillStyle = game.iceCooldown <= 0 ? '#bfeaff' : '#3a5a6a';
+    ctx.fillRect(SCREEN_W - 112, 8, 8, 8);
+    drawText(ctx, 'F', SCREEN_W - 101, 8, { color: '#bdb6e6' });
+  }
+
   // Fireball: a flame icon, dim while it cools down.
   const { spells } = CONFIG;
   const fireReady = game.fireballCooldown <= 0;
@@ -92,12 +99,27 @@ export function drawPause(ctx) {
   drawText(ctx, 'PAUSED', SCREEN_W / 2, 80, { ...middle, size: 20 });
   const lines = [
     'Move: A/D or arrows    Jump: Space, W or Up',
-    'Fireball: E    Slow time: Q',
+    'Fireball: E    Slow time: Q    Ice blast: F (Oda)',
+    'Oda can double jump: press jump again in the air',
     'Esc: resume    R: restart from checkpoint    Enter: menu',
-    '1-9: jump to a section    0: debug numbers',
+    '1-9: jump to a section    L: the Lich    0: debug numbers',
     'M: music on / off',
   ];
-  lines.forEach((line, i) => drawText(ctx, line, SCREEN_W / 2, 115 + i * 15, middle));
+  lines.forEach((line, i) => drawText(ctx, line, SCREEN_W / 2, 110 + i * 15, middle));
+}
+
+/** The Lich's health, across the bottom of the screen during the fight. */
+export function drawBossBar(ctx, boss) {
+  const width = 200;
+  const x = (SCREEN_W - width) / 2;
+  const y = SCREEN_H - 18;
+  drawText(ctx, 'THE LICH', SCREEN_W / 2, y - 12, { align: 'center', color: '#7dff9a' });
+  ctx.fillStyle = '#1a1626';
+  ctx.fillRect(x - 1, y - 1, width + 2, 8);
+  ctx.fillStyle = '#3a2457';
+  ctx.fillRect(x, y, width, 6);
+  ctx.fillStyle = boss.angry ? '#e05a7a' : '#7dff9a';
+  ctx.fillRect(x, y, Math.round(width * Math.max(0, boss.health) / boss.maxHealth), 6);
 }
 
 /** Live numbers, handy for tuning. Toggle with the 0 key. */

@@ -3,7 +3,7 @@
 A one-level 2D platformer for the browser, made with HTML5 Canvas and plain
 JavaScript. There is nothing to install or build.
 
-**Status:** Milestone 4 of 5. A title menu leads to two levels:
+**Status:** Milestone 4 of 5, plus a bonus level. A title menu leads to:
 
 - **Tutorial**: ten sections that each teach one skill, ending at a cabin.
 - **The Journey**: the full level. Pim follows teacher Oda, who went to wake
@@ -12,6 +12,15 @@ JavaScript. There is nothing to install or build.
   along the way, and four story scenes play as typewriter dialogue.
 
 Pixel art, hearts and a HUD, two spells, and background music are all in.
+
+- **Bonus: Oda's Way Home**: unlocked by finishing the journey with all 20
+  embers (remembered in the browser). You play as teacher Oda, walking Pim home
+  through the sky, cave and forest to a castle a Lich has built over the cabin.
+  Oda has fireball, slow time, a **double jump** and an **ice blast** (F).
+  Every enemy has double health (small pips show it), wraiths drift through
+  walls, the castle has lava, and the Lich boss guards the cabin door.
+  For testing, press **B** on the title menu to start it even while locked,
+  and **L** inside it to jump straight to the Lich.
 
 ## Run it
 
@@ -39,6 +48,10 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 | Music on / off | M |
 | Menu: choose / start | Up and Down, Enter |
 | Next line of dialogue | Space or Enter |
+| Ice blast (Oda, bonus level) | F |
+| Double jump (Oda) | jump again in mid-air |
+| Start the bonus level (menu, testing) | B |
+| Jump to the Lich (bonus level, testing) | L |
 | Show live speed and timers | 0 |
 | Jump to a checkpoint (for testing) | 1 to 9 |
 
@@ -57,6 +70,23 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 Holding jump as you land on an enemy bounces you higher. A fireball defeats a
 skeleton or pig in one hit.
+
+## The bonus level
+
+- **Ice blast** (F): freezes an enemy for 3.5 seconds. Frozen enemies can't
+  move or hurt you, and you can stand on them like a block of ice (section 2's
+  gap is too wide without freezing or bouncing off the flying pig).
+- **Wraith**: a ghost that floats towards you straight through walls (but not
+  far from home). It can't be stomped; fire burns it, ice freezes it in mid-air.
+- **Lava**: like a pit, it costs a heart and returns you to the lamp.
+- **The Lich** (18 health): floats in its hall, teleports between three spots,
+  and throws dark orbs (a fireball or ice blast cancels an orb). A fireball
+  takes 1 health. Stomping only works while it is frozen, and then takes 4.
+  It breaks free after 2 seconds and can't be frozen again straight away. At
+  half health it summons two skeleton guards and throws three orbs at a time.
+  Beating it crumbles the guards and opens the gate to the cabin.
+- Code: `src/levels/bonus.js` (map and story), `src/entities/lich.js` (boss and
+  orbs), `src/progress.js` (the unlock), and `tests/bonus.test.js`.
 
 ## Hearts and spells
 

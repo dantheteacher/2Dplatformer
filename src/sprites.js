@@ -35,6 +35,17 @@ const PALETTE = {
   f: '#c9d6ff', // feather shadow
   o: '#ff7a2f', // fire, outside
   h: '#ffd36b', // fire, hot middle
+  H: '#d9d4e8', // Oda's grey hair
+  M: '#6a4c93', // Oda's coat
+  m: '#4b3470', // coat shadow
+  D: '#3d2618', // Oda's boots
+  V: '#3a2457', // Lich's robe
+  v: '#24163a', // robe shadow
+  N: '#7dff9a', // Lich's green magic
+  I: '#bfeaff', // ice
+  i: '#6fb8e8', // ice shadow
+  Q: '#c9d2ff', // wraith
+  q: '#8a94d8', // wraith shadow
 };
 
 const ART = {
@@ -283,6 +294,202 @@ const ART = {
     '.ohho.',
     '..o.o.',
   ],
+  odaStand: [
+    '...HHHHH....',
+    '..HHHHHHH...',
+    '.HHHSSSSSH..',
+    '.HHSSSESEH..',
+    '.HHSSSSSS...',
+    '.HH.SSSS....',
+    '...MMMMMM...',
+    '..MMMMMMMM..',
+    '.MMMmMMMMMM.',
+    '.SMMmMMMMMS.',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '..MMmYMMMM..',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '.MMMmMMMMMM.',
+    '.MMMmMMMMMM.',
+    '.mmmmmmmmmm.',
+    '...KK..KK...',
+    '...KK..KK...',
+    '...DD..DD...',
+    '...DDD.DDD..',
+  ],
+  odaWalk: [
+    '...HHHHH....',
+    '..HHHHHHH...',
+    '.HHHSSSSSH..',
+    '.HHSSSESEH..',
+    '.HHSSSSSS...',
+    '.HH.SSSS....',
+    '...MMMMMM...',
+    '..MMMMMMMM..',
+    '.MMMmMMMMMM.',
+    '.SMMmMMMMMS.',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '..MMmYMMMM..',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '.MMMmMMMMMM.',
+    '.MMMmMMMMMM.',
+    '.mmmmmmmmmm.',
+    '..KK....KK..',
+    '..KK....KK..',
+    '..DD....DD..',
+    '..DDD...DDD.',
+  ],
+  odaJump: [
+    '...HHHHH....',
+    '..HHHHHHH...',
+    '.HHHSSSSSH..',
+    '.HHSSSESEH..',
+    '.HHSSSSSS...',
+    '.HH.SSSS....',
+    '...MMMMMM...',
+    '..MMMMMMMM..',
+    'SMMMmMMMMMMS',
+    '.MMMmMMMMMM.',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '..MMmYMMMM..',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '.MMMmMMMMMM.',
+    '.MMMmMMMMMM.',
+    '.mmmmmmmmmm.',
+    '..KK...KK...',
+    '.DD....KK...',
+    '.DDD...DD...',
+    '.......DDD..',
+  ],
+  odaCheer: [
+    '...HHHHH....',
+    '..HHHHHHH...',
+    '.HHHSSSSSH..',
+    'SHHSSSESEH.S',
+    'SHHSSSSSS..S',
+    'SHH.SSSS...S',
+    '.S.MMMMMM.S.',
+    '..MMMMMMMM..',
+    '.MMMmMMMMMM.',
+    '.MMMmMMMMMM.',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '..MMmYMMMM..',
+    '..MMmMMMMM..',
+    '..MMmMMMMM..',
+    '.MMMmMMMMMM.',
+    '.MMMmMMMMMM.',
+    '.mmmmmmmmmm.',
+    '...KK..KK...',
+    '...KK..KK...',
+    '...DD..DD...',
+    '...DDD.DDD..',
+  ],
+  lich: [
+    '......Y.Y.Y.....',
+    '......YYYYY.....',
+    '.....VVVVVVV....',
+    '....VVWWWWWVV...',
+    '....VWWWWWWWV...',
+    '....VWNNWNNWV...',
+    '....VWWWWWWWV...',
+    '....VVWEWEWVV...',
+    '...VVVVWWWVVVV..',
+    '..VVVVVVVVVVVVV.',
+    '.WVVvVVVVVVVvVVW',
+    '.W.VvVVVVVVVvV.W',
+    '...VvVVVVVVVvV..',
+    '...VvVVNVVVVvV..',
+    '...VvVVVVVVVvV..',
+    '..VVvVVVVVVVvVV.',
+    '..VVvVVVVVVVvVV.',
+    '..VVvVVVVVVVvVV.',
+    '.VVVvVVVVVVVvVVV',
+    '.VVvvVVVVVVVvvVV',
+    '.vVvVvVvVvVvVvVv',
+    '..v.v.v.v.v.v.v.',
+    '................',
+    '................',
+  ],
+  lichCast: [
+    '......Y.Y.Y.....',
+    '......YYYYY.....',
+    '.....VVVVVVV....',
+    '....VVWWWWWVV...',
+    '....VWWWWWWWV...',
+    '....VWNNWNNWV...',
+    '....VWWWWWWWV...',
+    '....VVWEWEWVV...',
+    '...VVVVWWWVVVVNN',
+    '..VVVVVVVVVVVVWN',
+    '.WVVvVVVVVVVvVW.',
+    '.W.VvVVVVVVVvV..',
+    '...VvVVVVVVVvV..',
+    '...VvVVNVVVVvV..',
+    '...VvVVVVVVVvV..',
+    '..VVvVVVVVVVvVV.',
+    '..VVvVVVVVVVvVV.',
+    '..VVvVVVVVVVvVV.',
+    '.VVVvVVVVVVVvVVV',
+    '.VVvvVVVVVVVvvVV',
+    '.vVvVvVvVvVvVvVv',
+    '..v.v.v.v.v.v.v.',
+    '................',
+    '................',
+  ],
+  wraith: [
+    '...QQQQQQ...',
+    '..QQQQQQQQ..',
+    '.QQEEQQEEQQ.',
+    '.QQEEQQEEQQ.',
+    '.QQQQQQQQQQ.',
+    '.QQQQEEQQQQ.',
+    'qQQQQEEQQQQq',
+    'qQQQQQQQQQQq',
+    '.qQQQQQQQQq.',
+    '.qQQQQQQQQq.',
+    '..qQQqQQqQq.',
+    '..qQ.qQ.qQ..',
+    '...q..q..q..',
+    '............',
+  ],
+  wraith2: [
+    '...QQQQQQ...',
+    '..QQQQQQQQ..',
+    '.QQEEQQEEQQ.',
+    '.QQEEQQEEQQ.',
+    '.QQQQQQQQQQ.',
+    '.QQQQEEQQQQ.',
+    'qQQQQEEQQQQq',
+    'qQQQQQQQQQQq',
+    '.qQQQQQQQQq.',
+    '.qQQQQQQQQq.',
+    '.qQQqQQqQQ..',
+    '..Qq.Qq.Qq..',
+    '..q..q..q...',
+    '............',
+  ],
+  ice: [
+    '..II..',
+    '.IiiI.',
+    'IiFFiI',
+    'IiFFiI',
+    '.IiiI.',
+    '..II..',
+  ],
+  ice2: [
+    'I....I',
+    '.IiiI.',
+    '.iFFi.',
+    '.iFFi.',
+    '.IiiI.',
+    'I....I',
+  ],
 };
 
 // Check the art once, so a typo shows up as a clear error.
@@ -354,6 +561,10 @@ const GROUND_THEMES = {
     base: '#1e2340', light: '#232a4a', dark: '#181d36',
     stone: '#2a6f80', stoneLight: '#6fc8d8', top: '#2c4a6e', topLight: '#5fd0e0',
   },
+  castle: {
+    base: '#2e2a36', light: '#3a3544', dark: '#24202b',
+    stone: '#4a4458', stoneLight: '#6a6280', top: '#5a2a2a', topLight: '#b8503a',
+  },
   sky: {
     base: '#6f7499', light: '#777ca2', dark: '#686d91',
     stone: '#8a8fb4', stoneLight: '#b3b8d8', top: '#b8913f', topLight: '#f2d27a',
@@ -413,6 +624,16 @@ export function drawGround(ctx, column, row, x, y, top, zone = 'forest') {
 
 /** A wooden plank you can jump up through. */
 export function drawLedge(ctx, x, y, zone = 'forest') {
+  if (zone === 'castle') {
+    // An iron grate on chains.
+    ctx.fillStyle = '#4a4458';
+    ctx.fillRect(x, y, TILE, 4);
+    ctx.fillStyle = '#8a82a0';
+    ctx.fillRect(x, y, TILE, 1);
+    ctx.fillStyle = '#24202b';
+    for (let i = 2; i < TILE; i += 4) ctx.fillRect(x + i, y + 1, 2, 2);
+    return;
+  }
   if (zone === 'sky') {
     // Rope bridge: planks hanging between two ropes.
     ctx.fillStyle = '#c9a66b';
@@ -487,6 +708,7 @@ export function drawLamp(ctx, x, y, lit, glass = '#f2c14e') {
  */
 export function drawBackground(ctx, view, zone = 'forest', time = 0, sunrise = 0) {
   if (zone === 'cave') return drawCaveBackground(ctx, view, time);
+  if (zone === 'castle') return drawCastleBackground(ctx, view, time);
   const { width, height } = CONFIG.screen;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   if (zone === 'sky') {
@@ -609,6 +831,59 @@ function drawCaveBackground(ctx, view, time) {
       ctx.fillRect(x + (8 - w) / 2, step, w, 3);
     }
   }
+}
+
+/** Inside the Lich's castle: red-lit stone, towers with glowing windows, rising sparks. */
+function drawCastleBackground(ctx, view, time) {
+  const { width, height } = CONFIG.screen;
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, '#120810');
+  sky.addColorStop(1, '#3a1418');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+
+  // Far towers: dark blocks with battlements and a few lit windows.
+  const shift = view.x * 0.25;
+  for (let i = Math.floor(shift / 70) - 1; i < (shift + width) / 70 + 1; i++) {
+    const x = Math.round(i * 70 - shift);
+    const top = Math.round(70 + hash(i, 9) * 60 - view.y * 0.1);
+    ctx.fillStyle = '#1f1420';
+    ctx.fillRect(x, top, 34, height - top);
+    for (let b = 0; b < 34; b += 8) ctx.fillRect(x + b, top - 5, 5, 5); // Battlements
+    if (hash(9, i) > 0.4) {
+      const flicker = 0.6 + 0.3 * Math.sin(time * 5 + i);
+      ctx.fillStyle = `rgba(255, 140, 60, ${flicker})`;
+      ctx.fillRect(x + 14, top + 18, 5, 8);
+    }
+  }
+
+  // Sparks drifting up from the lava below.
+  for (let i = 0; i < 24; i++) {
+    const rise = (time * (12 + hash(i, 2) * 10) + hash(2, i) * height) % height;
+    const x = Math.round((hash(i, 6) * width + Math.sin(time + i) * 6 - view.x * 0.5) % width + width) % width;
+    ctx.fillStyle = `rgba(255, ${140 + Math.floor(hash(i, 8) * 80)}, 60, ${0.7 - rise / height * 0.6})`;
+    ctx.fillRect(x, Math.round(height - rise), 1, 2);
+  }
+}
+
+/** Bubbling lava. The top row of a pool gets a bright, wavy surface. */
+export function drawLava(ctx, column, x, y, top, time) {
+  const surface = top ? 3 : 0; // Pools are a little below the floor around them.
+  ctx.fillStyle = '#c2361f';
+  ctx.fillRect(x, y + surface, TILE, TILE - surface);
+  ctx.fillStyle = '#ff6a2a';
+  for (let i = 0; i < TILE; i += 4) {
+    const blob = Math.round(Math.sin(time * 2 + column * 3 + i) * 2);
+    ctx.fillRect(x + i, y + 6 + blob, 3, 3);
+  }
+  if (!top) return;
+  for (let i = 0; i < TILE; i++) {
+    const wave = Math.round(Math.sin(time * 3 + (column * TILE + i) / 5) * 1.5);
+    ctx.fillStyle = '#ffd36b';
+    ctx.fillRect(x + i, y + surface + wave, 1, 2);
+  }
+  ctx.fillStyle = 'rgba(255, 120, 40, 0.25)'; // Glow above the surface
+  ctx.fillRect(x, y - 6, TILE, 6);
 }
 
 function drawHills(ctx, view, speed, baseY, size, color) {

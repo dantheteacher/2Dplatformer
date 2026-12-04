@@ -1,15 +1,28 @@
-// player.js - Pim, the hero: running, jumping and riding platforms.
+// player.js - the hero: running, jumping and riding platforms.
+//
+// Usually the hero is Pim. In the bonus level it is teacher Oda, who is taller
+// and can jump once more in mid-air (a double jump). Everything else is shared.
 
 import { CONFIG } from '../config.js';
 import { approach, lerp, moveX, moveY } from '../physics.js';
 import { drawSprite } from '../sprites.js';
 
 const P = CONFIG.player;
+const ODA = CONFIG.oda;
+
+// The pictures for each hero.
+const FRAMES = {
+  pim: { stand: 'pimStand', walk: 'pimWalk', jump: 'pimJump', cheer: 'pimCheer', wave: 'pimWave' },
+  oda: { stand: 'odaStand', walk: 'odaWalk', jump: 'odaJump', cheer: 'odaCheer', wave: 'odaStand' },
+};
 
 export class Player {
-  constructor() {
-    this.width = P.width;
-    this.height = P.height;
+  /** `hero` is 'pim' or 'oda'. */
+  constructor(hero = 'pim') {
+    this.hero = hero;
+    this.width = hero === 'oda' ? ODA.width : P.width;
+    this.height = hero === 'oda' ? ODA.height : P.height;
+    this.airJumps = hero === 'oda' ? 1 : 0; // Extra jumps allowed in mid-air.
     this.placeAt({ x: 0, y: 0 });
   }
 
@@ -27,6 +40,7 @@ export class Player {
     this.bufferTimer = 0;
     this.celebrating = false;
     this.cheerTime = 0;
+    this.airJumpsLeft = this.airJumps;
   }
 
   /** Reached the cabin: stand at the door and celebrate. Keys no longer move Pim. */
@@ -101,6 +115,13 @@ export class Player {
       this.jumped = true; // game.js turns this into a sound, then clears it.
       this.bufferTimer = 0;
       this.coyoteTimer = 0;
+    } else if (input.pressed('jump') && this.coyoteTimer <= 0 && this.airJumpsLeft > 0) {
+      // Double jump: a fresh press in mid-air, once per trip off the ground.
+      this.vy = -ODA.doubleJumpSpeed;
+      this.airJumpsLeft--;
+      this.jumping = true;
+      this.doubleJumped = true; // game.js turns this into a sound and sparkles.
+      this.bufferTimer = 0;
     }
 
     // Variable height: letting go early cuts the rise short.
@@ -121,6 +142,7 @@ export class Player {
     this.jumping = holdingJump;
     this.leaveGround();
     this.coyoteTimer = 0;
+    this.airJumpsLeft = this.airJumps; // A bounce gives the double jump back.
   }
 
   applyGravity(dt) {
@@ -152,6 +174,7 @@ export class Player {
     }
     this.platform = platform;
     this.grounded = true;
+    this.airJumpsLeft = this.airJumps;
   }
 
   leaveGround() {
@@ -164,12 +187,63 @@ export class Player {
     const x = Math.round(lerp(this.prevX, this.x, blend)) - view.x;
     const y = Math.round(lerp(this.prevY, this.y, blend)) - view.y;
     // Pick a picture: in the air, walking (swap legs every 8 pixels), or standing.
-    let frame = 'pimStand';
+    const frames = FRAMES[this.hero];
+    let frame = frames.stand;
     if (this.celebrating) {
       // Swap between hands up and hands out a few times a second.
-      frame = Math.floor(this.cheerTime * 6) % 2 === 0 ? 'pimCheer' : 'pimWave';
-    } else if (!this.grounded) frame = 'pimJump';
-    else if (Math.abs(this.vx) > 10 && Math.floor(this.x / 8) % 2 === 0) frame = 'pimWalk';
-    drawSprite(ctx, frame, x, y, this.facing < 0);
+      frame = Math.floor(this.cheerTime * 6) % 2 === 0 ? frames.cheer : frames.wave;
+    } else if (!this.grounded) frame = frames.jump;
+    else if (Math.abs(this.vx) > 10 && Math.floor(this.x / 8) % 2 === 0) frame = frames.walk;
+    // Oda's pictures are 12 pixels wide, one more than her body on each side.
+    const offset = this.hero === 'oda' ? -1 : 0;
+    drawSprite(ctx, frame, x + offset, y, this.facing < 0);
+  }
+}
+
+/**
+ * Pim tagging along behind Oda in the bonus level. Just for looks: Pim copies
+ * where Oda was a moment ago, so they follow her path exactly, jumps and all.
+ */
+export class Follower {
+  constructor() {
+    this.trail = []; // Oda's recent positions, oldest first.
+    this.delay = 40; // How many physics steps behind Oda Pim walks.
+    this.hop = 0;
+  }
+
+  clear() {
+    this.trail = [];
+  }
+
+  /** Called every physics step with the hero to follow. */
+  record(hero) {
+    this.trail.push({
+      x: hero.x + hero.width / 2,
+      feet: hero.y + hero.height,
+      facing: hero.facing,
+      grounded: hero.grounded,
+      moving: Math.abs(hero.vx) > 10,
+    });
+    if (this.trail.length > this.delay) this.trail.shift();
+  }
+
+  /** At the end, Pim stands beside Oda and hops for joy. */
+  cheer(dt) {
+    this.hop += dt;
+  }
+
+  draw(ctx, view, hero) {
+    const spot = this.trail[0];
+    if (!spot) return;
+    let { x, feet } = spot;
+    let frame = 'pimStand';
+    if (hero.celebrating) {
+      x = hero.x - 10;
+      feet = hero.y + hero.height;
+      feet -= Math.abs(Math.sin(this.hop * 7)) * 8;
+      frame = Math.floor(this.hop * 6) % 2 === 0 ? 'pimCheer' : 'pimWave';
+    } else if (!spot.grounded) frame = 'pimJump';
+    else if (spot.moving && Math.floor(x / 8) % 2 === 0) frame = 'pimWalk';
+    drawSprite(ctx, frame, Math.round(x - 5 - view.x), Math.round(feet - P.height - view.y), spot.facing < 0);
   }
 }

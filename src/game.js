@@ -3,31 +3,38 @@
 import { CONFIG } from './config.js';
 import { Camera } from './camera.js';
 import { createLevel } from './level.js';
-import { Player } from './entities/player.js';
+import { Follower, Player } from './entities/player.js';
 import { Fireball } from './entities/fireball.js';
 import { moveX } from './physics.js';
 import { drawBackground } from './sprites.js';
-import { drawBanner, drawDebug, drawHud, drawPause, drawWorldLabels } from './ui.js';
+import { drawBanner, drawBossBar, drawDebug, drawHud, drawPause, drawWorldLabels } from './ui.js';
 import { Dialogue } from './dialogue.js';
 import { Particles } from './particles.js';
 import { TUTORIAL } from './levels/tutorial.js';
-import { JOURNEY, STORY } from './levels/journey.js';
+import { JOURNEY, STORY as JOURNEY_STORY } from './levels/journey.js';
+import { BONUS, BONUS_STORY } from './levels/bonus.js';
+import { unlockBonus } from './progress.js';
 
 const SPELLS = CONFIG.spells;
-const LEVELS = { tutorial: TUTORIAL, journey: JOURNEY };
+const LEVELS = { tutorial: TUTORIAL, journey: JOURNEY, bonus: BONUS };
+const STORY = { ...JOURNEY_STORY, ...BONUS_STORY };
 
 export class Game {
   /**
-   * `level` is 'tutorial' or 'journey'. `story: false` skips all dialogue,
-   * which the tests use so they don't have to press through it.
+   * `level` is 'tutorial', 'journey' or 'bonus'. `story: false` skips all
+   * dialogue, which the tests use so they don't have to press through it.
    */
   constructor(input, { level = 'tutorial', story = true } = {}) {
     this.input = input;
     this.levelName = level;
-    this.level = createLevel(LEVELS[level]);
+    this.data = LEVELS[level];
+    this.level = createLevel(this.data);
     this.platforms = this.level.platforms;
     this.enemies = this.level.enemies;
-    this.player = new Player();
+    this.boss = this.enemies.find((enemy) => enemy.isBoss) ?? null;
+    this.player = new Player(this.data.hero ?? 'pim');
+    this.hasIce = this.player.hero === 'oda'; // Only Oda knows the ice blast.
+    this.follower = this.data.follower ? new Follower() : null; // Pim, behind Oda.
     this.camera = new Camera(this.level);
 
     this.state = 'playing'; // 'playing', 'paused', or 'finished' (at the cabin)
@@ -41,7 +48,8 @@ export class Game {
     this.hearts = CONFIG.player.hearts;
     this.hits = 0; // Hearts lost so far, from pits or enemies (the tests use this).
     this.banner = null; // A short message across the screen: { text, timer }.
-    this.exit = null; // main.js watches this: 'menu' or 'journey' to switch screens.
+    this.exit = null; // main.js watches this: 'menu', 'journey' or 'bonus' to switch screens.
+    this.bonusUnlocked = false; // Set when the journey ends with every ember found.
     // Things that happened this frame, such as 'jump' or 'ember'. main.js plays
     // a sound for each and empties the list. The game itself makes no sound,
     // which keeps it simple to test.
@@ -57,8 +65,10 @@ export class Game {
     this.sunrise = 0; // 0 to 1: the sky brightens after the journey ends.
 
     // Spells
-    this.fireballs = [];
+    this.fireballs = []; // Fireballs and ice blasts in flight.
     this.fireballCooldown = 0;
+    this.iceCooldown = 0;
+    this.orbs = []; // The Lich's dark orbs.
     this.slowing = false; // True while time is slowed.
     this.slowMeter = SPELLS.slow.meter; // Seconds of slow motion left.
     this.frameTime = 1 / 60; // Smoothed, for the fps readout.
@@ -104,11 +114,13 @@ export class Game {
       this.particles.update(dt);
       this.sunrise = Math.min(1, this.sunrise + dt / 4);
       this.player.celebrate(dt, this.level);
+      this.follower?.cheer(dt);
       this.camera.update(dt, this.player);
       // A short wait first, so a key mashed during the dialogue doesn't skip the ending.
       this.finishedTime = (this.finishedTime ?? 0) + dt;
       if (this.finishedTime > 1.5 && this.input.pressed('confirm')) {
-        this.exit = this.levelName === 'tutorial' ? 'journey' : 'menu';
+        const next = { tutorial: 'journey', journey: this.bonusUnlocked ? 'bonus' : 'menu' };
+        this.exit = next[this.levelName] ?? 'menu';
       }
     } else if (this.state === 'paused' && this.input.pressed('confirm')) {
       this.exit = 'menu';
@@ -176,22 +188,27 @@ export class Game {
 
     // Platforms move first, so the player can be carried by them.
     for (const platform of this.platforms) platform.update(worldDt, dt);
-    this.player.update(dt, this.input, this.level, this.platforms);
+    this.player.update(dt, this.input, this.level, [...this.platforms, ...this.icePlatforms()]);
     this.noticePlayerMoves();
+    this.follower?.record(this.player);
     const platesWereUp = this.level.switches.map((sw) => sw.timer <= 0);
     this.level.update(worldDt, this.player);
     if (this.level.switches.some((sw, i) => platesWereUp[i] && sw.timer > 0)) this.emit('plate');
     this.particles.update(dt);
     for (const enemy of this.enemies) enemy.update(worldDt, this.level, this.player);
+    this.collectBossActions();
     for (const fireball of this.fireballs) fireball.update(dt, this.level);
+    for (const orb of this.orbs) orb.update(worldDt, this.level);
     this.checkFireballs();
     this.safeTimer -= dt;
     this.checkEnemies();
+    this.checkOrbs();
+    this.noticeBoss();
     this.noticeGates();
     this.collectEmbers();
     this.updateCheckpoint();
     this.checkStoryTriggers();
-    if (this.player.y > this.level.height + 40) this.fellInPit();
+    if (this.player.y > this.level.height + 40 || this.level.touchesLava(this.player)) this.fellInPit();
     this.camera.update(dt, this.player);
   }
 
@@ -204,6 +221,11 @@ export class Game {
   noticePlayerMoves() {
     const p = this.player;
     if (p.jumped) this.emit('jump');
+    if (p.doubleJumped) {
+      this.emit('doubleJump');
+      this.particles.burst(p.x + p.width / 2, p.y + p.height, 8, '#bfeaff', 50, 30);
+    }
+    p.doubleJumped = false;
     if (p.landed) this.particles.burst(p.x + p.width / 2, p.y + p.height, 5, '#8d86b8', 40, 60);
     p.jumped = false;
     p.landed = false;
@@ -231,7 +253,9 @@ export class Game {
 
   updateSpells(dt) {
     this.fireballCooldown -= dt;
+    this.iceCooldown -= dt;
     if (this.input.pressed('fireball')) this.castFireball();
+    if (this.input.pressed('ice') && this.hasIce) this.castIce();
 
     this.updateSlow(dt);
   }
@@ -266,19 +290,90 @@ export class Game {
     this.emit('fireball');
   }
 
-  /** A fireball that touches an enemy burns it and goes out. */
+  /** Oda's ice blast: like a fireball, but it freezes instead of burning. */
+  castIce() {
+    if (this.iceCooldown > 0) return;
+    const ice = SPELLS.ice;
+    if (this.fireballs.filter((f) => f.burning && f.kind === 'ice').length >= ice.maxOnScreen) return;
+    const p = this.player;
+    const x = p.facing > 0 ? p.x + p.width : p.x;
+    this.fireballs.push(new Fireball(x, p.y + p.height / 2, p.facing, 'ice'));
+    this.iceCooldown = ice.cooldown;
+    this.emit('ice');
+  }
+
+  /**
+   * A fireball that touches an enemy burns it and goes out. An ice blast
+   * freezes it instead. Either one also cancels out a Lich orb.
+   */
   checkFireballs() {
     for (const fireball of this.fireballs) {
       for (const enemy of this.enemies) {
-        if (fireball.burning && enemy.active && overlaps(fireball, enemy)) {
+        if (!fireball.burning || !enemy.active || !overlaps(fireball, enemy)) continue;
+        fireball.fizzle();
+        const middle = [fireball.x + 3, fireball.y + 3];
+        if (fireball.kind === 'ice') {
+          enemy.freeze();
+          this.emit('freeze');
+          this.particles.burst(...middle, 10, '#bfeaff', 60);
+        } else {
           enemy.burn();
-          fireball.fizzle();
           this.emit('burn');
-          this.particles.burst(fireball.x + 3, fireball.y + 3, 8, '#ff7a2f', 70);
+          this.particles.burst(...middle, 8, '#ff7a2f', 70);
+        }
+      }
+      for (const orb of this.orbs) {
+        if (fireball.burning && orb.alive && overlaps(fireball, orb)) {
+          fireball.fizzle();
+          orb.alive = false;
+          this.emit('fizzle');
+          this.particles.burst(orb.x + 3, orb.y + 3, 6, '#7dff9a', 50);
         }
       }
     }
     this.fireballs = this.fireballs.filter((fireball) => fireball.alive);
+  }
+
+  /** Frozen enemies are blocks of ice you can stand on (except the Lich). */
+  icePlatforms() {
+    return this.enemies
+      .filter((enemy) => enemy.alive && enemy.frozen && !enemy.isBoss)
+      .map((enemy) => ({
+        x: enemy.x - 1, y: enemy.y - 1, width: enemy.width + 2,
+        prevX: enemy.x - 1, prevY: enemy.y - 1, vx: 0, vy: 0, frozenEnemy: enemy,
+      }));
+  }
+
+  /** The Lich throws orbs and makes noises: pick them up from it here. */
+  collectBossActions() {
+    for (const enemy of this.enemies) {
+      if (enemy.shots?.length) this.orbs.push(...enemy.shots.splice(0));
+      if (enemy.events?.length) enemy.events.splice(0).forEach((event) => this.emit(event));
+    }
+  }
+
+  /** An orb that touches the player hurts like an enemy, then vanishes. */
+  checkOrbs() {
+    const p = this.player;
+    for (const orb of this.orbs) {
+      if (!orb.alive || !overlaps(p, orb)) continue;
+      orb.alive = false;
+      if (this.safeTimer <= 0) {
+        this.hurt(orb.vx < 0 ? -1 : 1);
+        break;
+      }
+    }
+    this.orbs = this.orbs.filter((orb) => orb.alive);
+  }
+
+  /** When the Lich falls: a fanfare, and the gate to the cabin opens. */
+  noticeBoss() {
+    if (!this.boss || this.boss.alive || this.bossBeaten) return;
+    this.bossBeaten = true;
+    this.orbs = [];
+    this.emit('bossDown');
+    this.particles.burst(this.boss.x + 8, this.boss.y + 12, 30, '#7dff9a', 90, 20);
+    this.banner = { text: 'The Lich is defeated! The way home is open.', timer: 3 };
   }
 
   /**
@@ -321,10 +416,18 @@ export class Game {
       this.reachedGoal = true;
       const finish = () => {
         this.state = 'finished';
+        this.banner = null;
         this.emit('win');
         this.player.startCelebrating({ x: stopAt });
+        // Every ember found on the journey unlocks the bonus level.
+        const { embers } = this.level;
+        if (this.levelName === 'journey' && embers.length > 0 && this.embersTaken === embers.length) {
+          this.bonusUnlocked = true;
+          unlockBonus();
+        }
       };
-      if (this.level.goalType === 'oda') this.playStory('oda', finish);
+      const endStory = this.level.goalType === 'oda' ? 'oda' : this.data.endStory;
+      if (endStory) this.playStory(endStory, finish);
       else finish();
     }
   }
@@ -340,7 +443,10 @@ export class Game {
       if (!enemy.active || !overlaps(p, enemy)) continue;
       const feetBefore = p.prevY + p.height;
       const enemyMiddle = enemy.prevY + enemy.height / 2;
-      if (p.vy > 0 && feetBefore <= enemyMiddle) {
+      const fromAbove = p.vy > 0 && feetBefore <= enemyMiddle;
+      // A frozen enemy can't hurt you. (Only the Lich can be stomped while frozen.)
+      if (enemy.frozen && !(enemy.isBoss && fromAbove)) continue;
+      if (fromAbove && enemy.stompable) {
         enemy.stomp();
         p.bounceOff(enemy, this.input.held('jump'));
         this.emit('stomp');
@@ -401,6 +507,9 @@ export class Game {
     for (const enemy of this.enemies) enemy.reset();
     this.level.reset();
     this.fireballs = [];
+    this.orbs = [];
+    this.bossBeaten = false;
+    this.follower?.clear();
     this.slowing = false;
     this.particles.clear();
     this.openGates = [...this.level.gates.keys()].filter((c) => this.level.isGateOpen(c)).length;
@@ -427,7 +536,9 @@ export class Game {
       if (enemy.visible) enemy.draw(ctx, view, blend);
     }
     for (const fireball of this.fireballs) fireball.draw(ctx, view, blend);
+    for (const orb of this.orbs) orb.draw(ctx, view, blend);
     this.particles.draw(ctx, view, blend);
+    this.follower?.draw(ctx, view, this.player);
     // Blink while enemies can't hurt you.
     const blink = this.state === 'playing' && this.safeTimer > 0
       && Math.floor(this.safeTimer * 10) % 2 === 0;
@@ -439,19 +550,28 @@ export class Game {
       ctx.fillRect(0, 0, CONFIG.screen.width, CONFIG.screen.height);
     }
     drawHud(ctx, this);
+    if (this.boss?.awake && this.boss.visible && this.state === 'playing') drawBossBar(ctx, this.boss);
     if (this.banner) drawBanner(ctx, this.banner.text);
-    if (this.state === 'finished') {
-      if (this.levelName === 'tutorial') {
-        drawBanner(ctx, 'Pim made it home safe! Tutorial complete.', 34);
-        drawBanner(ctx, 'Press Enter to start the journey, or 1 to replay', 64);
-      } else {
-        drawBanner(ctx, `The sun is awake! Embers found: ${this.embersTaken} of ${this.level.embers.length}`, 34);
-        drawBanner(ctx, 'Thanks for playing. Press Enter for the menu', 64);
-      }
-    }
+    if (this.state === 'finished') this.drawEnding(ctx);
     if (this.dialogue) this.dialogue.draw(ctx);
     if (this.showDebug) drawDebug(ctx, this);
     if (this.state === 'paused') drawPause(ctx);
+  }
+
+  drawEnding(ctx) {
+    if (this.levelName === 'tutorial') {
+      drawBanner(ctx, 'Pim made it home safe! Tutorial complete.', 34);
+      drawBanner(ctx, 'Press Enter to start the journey, or 1 to replay', 64);
+    } else if (this.levelName === 'bonus') {
+      drawBanner(ctx, 'Oda and Pim are home! Bonus level complete.', 34);
+      drawBanner(ctx, 'Thanks for playing. Press Enter for the menu', 64);
+    } else if (this.bonusUnlocked) {
+      drawBanner(ctx, 'All 20 embers found! The sun is awake.', 34);
+      drawBanner(ctx, 'BONUS LEVEL UNLOCKED: press Enter to play as Oda', 64);
+    } else {
+      drawBanner(ctx, `The sun is awake! Embers found: ${this.embersTaken} of ${this.level.embers.length}`, 34);
+      drawBanner(ctx, 'Find all 20 for a bonus level. Press Enter for the menu', 64);
+    }
   }
 }
 

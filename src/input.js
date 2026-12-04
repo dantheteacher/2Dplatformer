@@ -20,6 +20,8 @@ const KEY_TO_ACTION = {
   KeyS: 'down',
   KeyE: 'fireball',
   KeyQ: 'slow',
+  KeyF: 'ice', // Oda only (bonus level).
+  KeyB: 'bonus', // Menu: start the bonus level even while locked (for testing).
   // Testing shortcuts: jump straight to the start of section 1 to 9.
   Digit1: 'section1',
   Digit2: 'section2',
@@ -30,6 +32,7 @@ const KEY_TO_ACTION = {
   Digit7: 'section7',
   Digit8: 'section8',
   Digit9: 'section9',
+  KeyL: 'section10', // In the bonus level: straight to the Lich's hall.
 };
 
 export class Input {

@@ -16,19 +16,28 @@
 // Heights ("up") count from the bottom row, which is 0.
 //   e  ember to collect
 //
+// Bonus level only:
+//   w  wraith                 ~  lava (costs a heart, like a pit)
+//   L  the Lich (boss)        m  a skeleton guard the Lich summons later
+//
 // A section can also have:
 //   platforms  moving platforms (see MovingPlatform)
 //   ceiling    fill this many rows at the top with rock (for caves)
 //   zone       'forest', 'cave' or 'sky': which art to use
 //   story      a story beat to play when the player enters the section
+//   lichAnchors  the columns the Lich can teleport between
+//
+// A level can set `strength` (2 in the bonus level) to multiply every enemy's
+// health.
 //
 // The levels themselves are in the levels/ folder.
 
 import { CONFIG } from './config.js';
 import { MovingPlatform } from './entities/platform.js';
-import { FlyingPig, Skeleton, Zombie } from './entities/enemies.js';
+import { FlyingPig, Skeleton, Wraith, Zombie } from './entities/enemies.js';
+import { Lich } from './entities/lich.js';
 import {
-  drawBars, drawCabin, drawEmber, drawGround, drawLamp, drawLedge, drawOda,
+  drawBars, drawCabin, drawEmber, drawGround, drawLamp, drawLava, drawLedge, drawOda,
 } from './sprites.js';
 
 const TILE = CONFIG.tile;
@@ -39,6 +48,7 @@ export function createLevel(data) {
   const { sections } = data;
   const level = new Level(sections.reduce((sum, section) => sum + section.width, 0));
   level.goalType = data.goal;
+  level.strength = data.strength ?? 1;
   let offset = 0; // The column where the current section begins.
   for (const section of sections) {
     level.addSection(section, offset);
@@ -67,6 +77,8 @@ class Level {
     this.embers = []; // { x, y, taken }
     this.storyTriggers = []; // { x, id }: play story `id` when the player passes x.
     this.goalType = 'cabin';
+    this.strength = 1; // Multiplies every enemy's health.
+    this.time = 0; // For animating lava.
   }
 
   addSection(section, offset) {
@@ -78,7 +90,7 @@ class Level {
     }
     if (section.story) this.storyTriggers.push({ x: (offset + 1) * TILE, id: section.story });
     // Gates and plates only work with things in their own section.
-    const local = { enemies: [], switch: { plates: [], timer: 0 } };
+    const local = { enemies: [], minions: [], switch: { plates: [], timer: 0 } };
     section.rows.forEach((text, index) => {
       if (text.length > section.width) {
         throw new Error(`Section "${section.label}", row ${index} is too wide`);
@@ -87,6 +99,13 @@ class Level {
         this.addSymbol(symbol, offset + column, firstRow + index, local);
       });
     });
+    // The Lich gets its guards and the places it can teleport to.
+    const lich = local.enemies.find((enemy) => enemy.isBoss);
+    if (lich) {
+      lich.minions = local.minions;
+      lich.anchors = (section.lichAnchors ?? []).map((c) => (offset + c + 0.5) * TILE);
+      if (!lich.anchors.includes(lich.spawn.x)) lich.anchors.push(lich.spawn.x);
+    }
     this.enemies.push(...local.enemies);
     if (local.switch.plates.length > 0) this.switches.push(local.switch);
 
@@ -123,10 +142,20 @@ class Level {
         break;
       case 'P': local.switch.plates.push({ column, row }); break;
       case 'e': this.embers.push({ x: point.x, y: point.y - TILE / 2, taken: false }); break;
-      case 'k': local.enemies.push(new Skeleton(point)); break;
-      case 'h': local.enemies.push(new FlyingPig(point, 'hopper')); break;
-      case 'b': local.enemies.push(new FlyingPig(point, 'bobber')); break;
-      case 'z': local.enemies.push(new Zombie(point)); break;
+      case '~': this.grid[row][column] = '~'; break;
+      case 'k': local.enemies.push(new Skeleton(point, this.strength)); break;
+      case 'h': local.enemies.push(new FlyingPig(point, 'hopper', this.strength)); break;
+      case 'b': local.enemies.push(new FlyingPig(point, 'bobber', this.strength)); break;
+      case 'z': local.enemies.push(new Zombie(point, this.strength)); break;
+      case 'w': local.enemies.push(new Wraith(point, this.strength)); break;
+      case 'L': local.enemies.push(new Lich(point, this.strength)); break;
+      case 'm': {
+        const guard = new Skeleton(point, this.strength);
+        guard.startsDormant = true; // Hidden until the Lich summons it.
+        local.enemies.push(guard);
+        local.minions.push(guard);
+        break;
+      }
       case 'S': this.start = point; break;
       case 'C': this.checkpoints.push(point); break;
       case 'F': this.goal = point; break;
@@ -168,11 +197,27 @@ class Level {
     return this.gates.get(column).every((enemy) => !enemy.alive);
   }
 
+  isLava(column, row) {
+    return this.grid[row]?.[column] === '~';
+  }
+
+  /** Is any part of this box touching lava? */
+  touchesLava(body) {
+    const left = Math.floor(body.x / TILE);
+    const right = Math.floor((body.x + body.width - 1) / TILE);
+    const row = Math.floor((body.y + body.height - 4) / TILE); // Just above the feet.
+    for (let column = left; column <= right; column++) {
+      if (this.isLava(column, row)) return true;
+    }
+    return false;
+  }
+
   isLedge(column, row) {
     return this.grid[row]?.[column] === '=';
   }
 
   draw(ctx, view, activeCheckpoint, reachedGoal, time) {
+    this.time = time;
     // Only visit tiles that are on screen.
     const firstColumn = Math.floor(view.x / TILE);
     const lastColumn = Math.min(this.columns - 1, Math.floor((view.x + CONFIG.screen.width) / TILE));
@@ -222,7 +267,9 @@ class Level {
       else drawBars(ctx, x, y, '#2f7f7a', '#8fe8df'); // Magic teal
       return;
     }
-    if (this.isLedge(column, row)) {
+    if (tile === '~') {
+      drawLava(ctx, column, x, y, this.grid[row - 1]?.[column] !== '~', this.time);
+    } else if (this.isLedge(column, row)) {
       drawLedge(ctx, x, y, this.zones[column]);
     } else if (tile === '#') {
       // Grass on top where nothing sits above.

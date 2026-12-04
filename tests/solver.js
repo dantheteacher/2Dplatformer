@@ -11,10 +11,11 @@ import { Fireball } from '../src/entities/fireball.js';
 const MOVES = [
   ['KeyD'], ['KeyD', 'Space'], [], ['Space'], ['KeyA'], ['KeyA', 'Space'],
   ['KeyE'], ['KeyD', 'KeyE'], ['KeyD', 'KeyQ'], // Spells: fireball, slow time (held).
+  ['KeyF'], ['KeyD', 'KeyF'], ['KeyD', 'Space', 'KeyF'], // Ice blast (Oda only).
 ];
 
 // Game values that change while playing, besides the objects saved below.
-const GAME_FIELDS = ['safeTimer', 'hearts', 'fireballCooldown', 'slowing', 'slowMeter'];
+const GAME_FIELDS = ['safeTimer', 'hearts', 'fireballCooldown', 'iceCooldown', 'slowing', 'slowMeter'];
 const STEPS_PER_MOVE = 12; // Each choice is held for a tenth of a second.
 
 const save = (game) => ({
@@ -32,6 +33,7 @@ function load(game, saved) {
   game.enemies.forEach((enemy, i) => Object.assign(enemy, saved.enemies[i]));
   game.level.switches.forEach((sw, i) => Object.assign(sw, saved.switches[i]));
   game.fireballs = saved.fireballs.map((f) => Object.assign(Object.create(Fireball.prototype), f));
+  game.orbs = [];
   Object.assign(game, saved.fields);
 }
 
@@ -42,7 +44,7 @@ function keyFor({ player, platforms, enemies, switches, fields }) {
     .map((p) => Math.round((p.time % p.period) * 4));
   const nearbyEnemies = enemies
     .filter((e) => Math.abs(e.x - player.x) < 300)
-    .map((e) => `${e.alive}${e.winged ?? ''}${e.health ?? ''}${Math.round(e.x / 16)},${Math.round(e.y / 16)}`);
+    .map((e) => `${e.alive}${e.winged ?? ''}${e.health}${e.frozenTimer > 0}${Math.round(e.x / 32)},${Math.round(e.y / 32)}`);
   const timers = [
     ...switches.map((sw) => Math.round(sw.timer * 4)),
     // Waiting for the slow-time meter to refill must count as progress.
@@ -50,7 +52,7 @@ function keyFor({ player, platforms, enemies, switches, fields }) {
   ];
   return [
     Math.round(player.x / 8), Math.round(player.y / 8),
-    Math.round(player.vx / 70), Math.round(player.vy / 100), player.grounded, ...phases, ...nearbyEnemies, ...timers,
+    Math.round(player.vx / 70), Math.round(player.vy / 100), player.grounded, player.airJumpsLeft, ...phases, ...nearbyEnemies, ...timers,
   ].join();
 }
 
@@ -68,11 +70,12 @@ function enemyNear({ player, enemies }) {
 }
 
 /**
- * Returns { solved, furthest } where furthest is in tiles.
+ * Returns { solved, furthest } where furthest is in tiles. With `untilX`, it
+ * counts as solved once the player gets that far right (in pixels).
  * `setup` can change the game first, for example to take away an ability and
  * prove that a section can't be finished without it.
  */
-export function solve(maxTries = 60000, setup = () => {}, options = {}) {
+export function solve(maxTries = 60000, setup = () => {}, options = {}, untilX = Infinity) {
   const input = new Input();
   const game = new Game(input, { story: false, ...options });
   setup(game);
@@ -91,6 +94,7 @@ export function solve(maxTries = 60000, setup = () => {}, options = {}) {
     for (const keys of MOVES) {
       // Only try a spell where it could make a difference, to keep the search small.
       if (keys.includes('KeyE') && !enemyNear(from)) continue;
+      if (keys.includes('KeyF') && !(game.hasIce && enemyNear(from))) continue;
       if (keys.includes('KeyQ') && !slowUseful(game, from)) continue;
       load(game, from);
       input.releaseAll();
@@ -105,8 +109,14 @@ export function solve(maxTries = 60000, setup = () => {}, options = {}) {
       }
       if (fell) continue;
 
-      furthest = Math.max(furthest, game.player.x / CONFIG.tile);
-      if (game.reachedGoal) return { solved: true, furthest };
+      if (game.player.x / CONFIG.tile > furthest) {
+        furthest = game.player.x / CONFIG.tile;
+        if (process.env.SOLVER_DEBUG) {
+          console.log(furthest.toFixed(1), game.enemies.filter((e) => e.alive && Math.abs(e.x - game.player.x) < 300)
+            .map((e) => `${e.constructor.name}:${e.health}@${(e.x / 16).toFixed(1)}`).join(' '));
+        }
+      }
+      if (game.reachedGoal || game.player.x >= untilX) return { solved: true, furthest };
       const state = save(game);
       const key = keyFor(state);
       if (!seen.has(key)) {

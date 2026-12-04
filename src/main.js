@@ -67,7 +67,7 @@ function frame(now) {
     music.setSong(game.zone);
     for (const event of game.events) music.sfx(event);
     game.events.length = 0;
-    if (game.exit === 'journey') startLevel('journey');
+    if (game.exit === 'journey' || game.exit === 'bonus') startLevel(game.exit);
     else if (game.exit === 'menu') {
       game = null;
       menu = new Menu(input);

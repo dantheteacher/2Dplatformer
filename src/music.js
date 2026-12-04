@@ -10,6 +10,7 @@
 //   forest  A minor, a little spooky
 //   cave    D minor, slow and sparse, with an echo
 //   sky     C major, bright and hopeful
+//   castle  E minor with a sharp D#, a driving bass for the Lich's castle
 // Songs change at the start of the next bar, so the beat never stumbles.
 //
 // Browsers only allow sound after the player clicks or presses a key, so
@@ -87,6 +88,28 @@ const SONGS = {
     bassSteps: [0, 2, 4, 6],
     arpWave: 'triangle',
     leadWave: 'square',
+    echo: false,
+  },
+  castle: {
+    chords: [
+      { bass: 'E2', notes: ['E3', 'G3', 'B3'] },
+      { bass: 'C2', notes: ['C3', 'E3', 'G3'] },
+      { bass: 'A1', notes: ['A2', 'C3', 'E3'] },
+      { bass: 'B1', notes: ['B2', 'D#3', 'F#3'] },
+    ],
+    melody: [
+      'E5', null, 'B4', null, 'G4', null, 'E4', null,
+      'C5', null, 'B4', 'A4', 'G4', null, 'E4', null,
+      'A4', null, 'C5', null, 'E5', null, 'D5', 'C5',
+      'B4', null, 'D#5', null, 'F#5', null, null, null,
+      'E5', 'F#5', 'G5', null, 'F#5', 'E5', 'D#5', null,
+      'E5', null, 'C5', null, 'G4', null, 'C5', null,
+      'A4', 'B4', 'C5', null, 'E5', null, 'A5', null,
+      'B5', null, 'A5', null, 'F#5', null, 'D#5', null,
+    ],
+    bassSteps: [0, 1, 2, 3, 4, 5, 6, 7], // Every eighth note: restless.
+    arpWave: 'square',
+    leadWave: 'triangle',
     echo: false,
   },
 };
@@ -236,6 +259,14 @@ export class Music {
       case 'gate': notes(['C3', 'G3', 'C4'], 0.1, 'square', 0.08); break;
       case 'plate': play(800, 600, 0.05, 'square', 0.08); break; // Click
       case 'slow': play(600, 200, 0.4, 'sine', 0.2); break; // Pitch drops: time slows
+      case 'doubleJump': play(500, 950, 0.12, 'triangle', 0.14); break; // Higher "bwip"
+      case 'ice': play(1500, 700, 0.18, 'triangle', 0.1); break; // Icy "fsst"
+      case 'freeze': notes(['E6', 'G6', 'B6'], 0.04, 'sine', 0.18); break; // Crystal tinkle
+      case 'shatter': play(1300, 250, 0.15, 'square', 0.07); break;
+      case 'orb': play(180, 420, 0.25, 'sine', 0.16); break; // Eerie rising "whoo"
+      case 'teleport': play(260, 1100, 0.3, 'sine', 0.08); break;
+      case 'summon': notes(['E3', 'D#3', 'E3', 'B2'], 0.08, 'sawtooth', 0.06); break;
+      case 'bossDown': notes(['E4', 'B4', 'E5', 'G5', 'B5', 'E6'], 0.11, 'triangle', 0.3); break;
       case 'win': notes(['C5', 'E5', 'G5', 'C6', 'E6'], 0.1, 'triangle', 0.3); break;
       default: break;
     }

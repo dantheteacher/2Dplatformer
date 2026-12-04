@@ -62,6 +62,17 @@ export const CONFIG = {
       cooldown: 0.35, // Seconds between casts.
       maxOnScreen: 2,
     },
+    ice: {
+      // Oda's ice blast (bonus level): freezes an enemy into a block of ice.
+      speed: 220,
+      range: 140, // Pixels it can fly before it melts away.
+      fizzleTime: 0.25,
+      cooldown: 0.6,
+      maxOnScreen: 1,
+      freezeTime: 3.5, // Seconds a normal enemy stays frozen (safe to stand on).
+      bossFreezeTime: 2, // The Lich breaks free sooner...
+      bossImmuneTime: 2.5, // ...and can't be frozen again straight away.
+    },
     slow: {
       // Works only while the key is held, using up a meter.
       scale: 0.35, // The world runs at this share of normal speed. Pim does not.
@@ -69,6 +80,14 @@ export const CONFIG = {
       refill: 0.5, // Meter seconds regained per second while not holding.
       minToStart: 0.3, // An almost empty meter must refill this far first.
     },
+  },
+
+  // Teacher Oda, the hero of the bonus level: taller than Pim, and can jump
+  // once more in mid-air.
+  oda: {
+    width: 10,
+    height: 22,
+    doubleJumpSpeed: 330, // Launch speed of the jump in mid-air.
   },
 
   enemies: {
@@ -83,6 +102,21 @@ export const CONFIG = {
     zombieChaseSpeed: 30,
     zombieSight: 120, // Zombies notice the player this close.
     zombieHealth: 2, // Fireballs needed.
+    wraithSpeed: 34, // Wraiths drift towards you, straight through walls.
+    wraithSight: 170,
+    wraithLeash: 160, // ...but never drift more than this far from where they start.
+  },
+
+  // The Lich, the boss at the end of the bonus level.
+  lich: {
+    health: 9, // Doubled by the bonus level's strength, so 18.
+    frozenStompDamage: 4, // Stomping it while frozen hurts it most.
+    hover: 6, // Its feet float this far above the floor.
+    teleportEvery: 4.5, // Seconds between teleports (3.5 when hurt).
+    fadeTime: 0.4, // Vanishing and appearing each take this long.
+    shootEvery: 1.7, // Seconds between dark orbs (1.2 when hurt).
+    orbSpeed: 95,
+    orbLife: 5,
   },
 
   gates: {
