@@ -1,7 +1,7 @@
 // level2.js - Level 2: The Dark King. Elle is inside the walled city. She
 // crosses the rooftops, the tunnels under the streets and the palace, to the
 // throne hall where the Dark King waits. Only all of her powers together can
-// beat him: fireball (E), slow time (W), ice ball (F) and the double jump.
+// beat him: fireball (E), ice ball (F) and the double jump.
 //
 //   Rooftops       section 1      soldiers and a drone on the rooftops
 //   Undercity      sections 2-3   tunnels under the city: the first shades
@@ -21,7 +21,7 @@ export const LEVEL2 = {
   name: 'Level 2: The Dark King',
   goal: 'gate',
   endStory: 'freedom',
-  hero: 'elle',
+  powers: ['doubleJump', 'ice'],
   strength: 2,
   sections: [
     // ---- Rooftops of the walled city -------------------------------
@@ -182,7 +182,7 @@ export const LEVEL2_STORY = {
   ],
   king: [
     { speaker: 'The Dark King', text: 'A mage, in my hall? I outlawed your kind for a reason, girl.' },
-    { speaker: 'Elle', text: 'You outlawed us because you feared us. Fire, ice, wind and time.' },
+    { speaker: 'Elle', text: 'You outlawed us because you feared us. Fire, frost and wind.' },
     { speaker: 'Elle', text: 'Everything you tried to take from this kingdom, I bring back now.' },
     { speaker: 'The Dark King', text: 'Then come closer, and let my shadows swallow your little sparks!' },
   ],

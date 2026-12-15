@@ -9,7 +9,7 @@ import { isLevel2Unlocked } from './progress.js';
 const { width: SCREEN_W } = CONFIG.screen;
 
 export const MENU_CHOICES = [
-  { level: 'tutorial', text: 'Tutorial: The Way Home', note: 'Young Elle finds her way home through the village' },
+  { level: 'tutorial', text: 'Tutorial: The Way Home', note: 'Elle finds her way home, and her powers awaken' },
   { level: 'level1', text: 'Level 1: The Walled City', note: 'Cross the desert caves and mountains to the city' },
   { level: 'level2', text: 'Level 2: The Dark King', note: 'Use every power you have. End his reign.', locked: 'Reach the walled city in Level 1 to unlock' },
 ];

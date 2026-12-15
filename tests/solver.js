@@ -10,19 +10,19 @@ import { Fireball } from '../src/entities/fireball.js';
 
 const MOVES = [
   ['ArrowRight'], ['ArrowRight', 'Space'], [], ['Space'], ['ArrowLeft'], ['ArrowLeft', 'Space'],
-  ['KeyE'], ['ArrowRight', 'KeyE'], ['ArrowRight', 'KeyW'], // Spells: fireball, slow time (held).
-  ['KeyF'], ['ArrowRight', 'KeyF'], ['ArrowRight', 'Space', 'KeyF'], // Ice ball (grown-up Elle only).
+  ['KeyE'], ['ArrowRight', 'KeyE'], // Fireball.
+  ['KeyF'], ['ArrowRight', 'KeyF'], ['ArrowRight', 'Space', 'KeyF'], // Ice ball (once Elle has it).
 ];
 
 // Game values that change while playing, besides the objects saved below.
-const GAME_FIELDS = ['safeTimer', 'hearts', 'fireballCooldown', 'iceCooldown', 'slowing', 'slowMeter'];
+const GAME_FIELDS = ['safeTimer', 'hearts', 'fireballCooldown', 'iceCooldown'];
 const STEPS_PER_MOVE = 12; // Each choice is held for a tenth of a second.
 
 const save = (game) => ({
   player: { ...game.player },
   platforms: game.platforms.map((platform) => ({ ...platform })),
   enemies: game.enemies.map((enemy) => ({ ...enemy })),
-  switches: game.level.switches.map((sw) => ({ ...sw })),
+  powers: new Set(game.powers),
   fireballs: game.fireballs.map((fireball) => ({ ...fireball })),
   fields: Object.fromEntries(GAME_FIELDS.map((name) => [name, game[name]])),
 });
@@ -31,38 +31,24 @@ function load(game, saved) {
   Object.assign(game.player, saved.player);
   game.platforms.forEach((platform, i) => Object.assign(platform, saved.platforms[i]));
   game.enemies.forEach((enemy, i) => Object.assign(enemy, saved.enemies[i]));
-  game.level.switches.forEach((sw, i) => Object.assign(sw, saved.switches[i]));
+  game.powers = new Set(saved.powers);
   game.fireballs = saved.fireballs.map((f) => Object.assign(Object.create(Fireball.prototype), f));
   game.orbs = [];
   Object.assign(game, saved.fields);
 }
 
 /** Positions this similar count as "already tried". */
-function keyFor({ player, platforms, enemies, switches, fields }) {
+function keyFor({ player, platforms, enemies, powers }) {
   const phases = platforms
     .filter((p) => Math.abs(p.x - player.x) < 400)
     .map((p) => Math.round((p.time % p.period) * 4));
   const nearbyEnemies = enemies
     .filter((e) => Math.abs(e.x - player.x) < 300)
     .map((e) => `${e.alive}${e.winged ?? ''}${e.health}${e.frozenTimer > 0}${Math.round(e.x / 32)},${Math.round(e.y / 32)}`);
-  const timers = [
-    ...switches.map((sw) => Math.round(sw.timer * 4)),
-    // Waiting for the slow-time meter to refill must count as progress.
-    fields.slowing, Math.round(fields.slowMeter * 2),
-  ];
   return [
     Math.round(player.x / 8), Math.round(player.y / 8),
-    Math.round(player.vx / 70), Math.round(player.vy / 100), player.grounded, player.airJumpsLeft, ...phases, ...nearbyEnemies, ...timers,
+    Math.round(player.vx / 70), Math.round(player.vy / 100), player.grounded, player.airJumpsLeft, powers.size, ...phases, ...nearbyEnemies,
   ].join();
-}
-
-/** The slow-time meter has something left, and a plate is close by or a gate is open. */
-function slowUseful(game, { player, fields, switches }) {
-  const ready = fields.slowMeter > 0;
-  const plateNear = game.level.switches.some((sw) => sw.plates
-    .some(({ column }) => Math.abs(column * CONFIG.tile - player.x) < 100));
-  const gateOpen = switches.some((sw) => sw.timer > 0);
-  return ready && (plateNear || gateOpen);
 }
 
 function enemyNear({ player, enemies }) {
@@ -94,8 +80,7 @@ export function solve(maxTries = 60000, setup = () => {}, options = {}, untilX =
     for (const keys of MOVES) {
       // Only try a spell where it could make a difference, to keep the search small.
       if (keys.includes('KeyE') && !enemyNear(from)) continue;
-      if (keys.includes('KeyF') && !(game.hasIce && enemyNear(from))) continue;
-      if (keys.includes('KeyW') && !slowUseful(game, from)) continue;
+      if (keys.includes('KeyF') && !(from.powers.has('ice') && enemyNear(from))) continue;
       load(game, from);
       input.releaseAll();
       input.justPressed.clear();

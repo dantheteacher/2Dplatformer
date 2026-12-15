@@ -34,8 +34,10 @@ export class Game {
     this.platforms = this.level.platforms;
     this.enemies = this.level.enemies;
     this.boss = this.enemies.find((enemy) => enemy.isBoss) ?? null;
-    this.player = new Player(this.data.hero);
-    this.hasIce = this.player.hero === 'elle'; // Young Elle hasn't learned the ice ball yet.
+    this.player = new Player();
+    // Elle's powers besides the fireball: 'doubleJump' and 'ice'. Some levels
+    // give them from the start; the tutorial teaches them along the way.
+    this.powers = new Set();
     this.camera = new Camera(this.level);
 
     this.state = 'playing'; // 'playing', 'paused', or 'finished' (at the goal)
@@ -69,8 +71,6 @@ export class Game {
     this.fireballCooldown = 0;
     this.iceCooldown = 0;
     this.orbs = []; // The Dark King's shadow orbs.
-    this.slowing = false; // True while time is slowed.
-    this.slowMeter = SPELLS.slow.meter; // Seconds of slow motion left.
     this.frameTime = 1 / 60; // Smoothed, for the fps readout.
 
     this.respawn();
@@ -174,28 +174,20 @@ export class Game {
     return this.level.embers.filter((ember) => ember.taken).length;
   }
 
-  /**
-   * Elle always moves at normal speed. Everything else uses "world time",
-   * which runs slower while the slow-motion spell is on.
-   */
   updateWorld(dt) {
     this.time += dt;
     if (this.banner && (this.banner.timer -= dt) <= 0) this.banner = null;
     this.updateSpells(dt);
-    const worldDt = dt * this.timeScale;
 
     // Platforms move first, so the player can be carried by them.
-    for (const platform of this.platforms) platform.update(worldDt, dt);
+    for (const platform of this.platforms) platform.update(dt);
     this.player.update(dt, this.input, this.level, [...this.platforms, ...this.icePlatforms()]);
     this.noticePlayerMoves();
-    const platesWereUp = this.level.switches.map((sw) => sw.timer <= 0);
-    this.level.update(worldDt, this.player);
-    if (this.level.switches.some((sw, i) => platesWereUp[i] && sw.timer > 0)) this.emit('plate');
     this.particles.update(dt);
-    for (const enemy of this.enemies) enemy.update(worldDt, this.level, this.player);
+    for (const enemy of this.enemies) enemy.update(dt, this.level, this.player);
     this.collectBossActions();
     for (const fireball of this.fireballs) fireball.update(dt, this.level);
-    for (const orb of this.orbs) orb.update(worldDt, this.level);
+    for (const orb of this.orbs) orb.update(dt, this.level);
     this.checkFireballs();
     this.safeTimer -= dt;
     this.checkEnemies();
@@ -203,6 +195,7 @@ export class Game {
     this.noticeBoss();
     this.noticeGates();
     this.collectEmbers();
+    this.learnPowers();
     this.updateCheckpoint();
     this.checkStoryTriggers();
     if (this.player.y > this.level.height + 40 || this.level.touchesLava(this.player)) this.fellInPit();
@@ -242,11 +235,6 @@ export class Game {
     return this.level.zones[Math.max(0, Math.min(column, this.level.columns - 1))];
   }
 
-  /** 1 normally, smaller while time is slowed. */
-  get timeScale() {
-    return this.slowing ? SPELLS.slow.scale : 1;
-  }
-
   // --- Spells ---------------------------------------------------------------
 
   updateSpells(dt) {
@@ -254,28 +242,39 @@ export class Game {
     this.iceCooldown -= dt;
     if (this.input.pressed('fireball')) this.castFireball();
     if (this.input.pressed('ice') && this.hasIce) this.castIce();
+  }
 
-    this.updateSlow(dt);
+  // --- Powers ---------------------------------------------------------------
+
+  get hasIce() {
+    return this.powers.has('ice');
   }
 
   /**
-   * Slow time works only while the key is held. Holding drains the meter;
-   * letting go stops it at once and the meter slowly refills. When the meter
-   * runs dry it stops too, and must refill a little before it works again.
+   * Work out Elle's powers from scratch: the level's starting powers, plus
+   * any the level teaches before her checkpoint. Used when she respawns, so
+   * restarting the level takes away powers learned along the way.
    */
-  updateSlow(dt) {
-    const { meter, refill, minToStart } = SPELLS.slow;
-    const enough = this.slowing ? this.slowMeter > 0 : this.slowMeter >= minToStart;
-    const wasSlowing = this.slowing;
-    this.slowing = this.input.held('slow') && enough && this.canSlow();
-    if (this.slowing && !wasSlowing) this.emit('slow');
-    if (this.slowing) this.slowMeter = Math.max(0, this.slowMeter - dt);
-    else this.slowMeter = Math.min(meter, this.slowMeter + refill * dt);
+  resetPowers() {
+    this.powers = new Set(this.data.powers ?? []);
+    for (const { x, power } of this.level.unlocks) {
+      if (x <= this.checkpoint.x) this.powers.add(power);
+    }
+    this.player.airJumps = this.powers.has('doubleJump') ? 1 : 0;
   }
 
-  /** Always true in the game; the tests switch it off to prove a point. */
-  canSlow() {
-    return true;
+  /** Walking into a section that teaches a power gives it to Elle. */
+  learnPowers() {
+    const p = this.player;
+    for (const { x, power } of this.level.unlocks) {
+      if (this.powers.has(power) || p.x + p.width / 2 < x) continue;
+      this.powers.add(power);
+      if (power === 'doubleJump') p.airJumps = p.airJumpsLeft = 1;
+      const name = power === 'ice' ? 'the ice ball (F)' : 'the double jump';
+      this.banner = { text: `New power: ${name}!`, timer: 2.5 };
+      this.emit('power');
+      this.particles.burst(p.x + p.width / 2, p.y + p.height / 2, 16, '#bfeaff', 70, 20);
+    }
   }
 
   castFireball() {
@@ -403,7 +402,6 @@ export class Game {
       this.checkpoint = point;
       this.reachedGoal = false;
       this.hearts = CONFIG.player.hearts;
-      this.slowMeter = SPELLS.slow.meter;
       this.state = 'playing';
       this.respawn();
     });
@@ -506,7 +504,6 @@ export class Game {
     this.hearts = CONFIG.player.hearts;
     this.checkpoint = this.level.start;
     this.reachedGoal = false;
-    this.slowMeter = SPELLS.slow.meter;
     for (const ember of this.level.embers) ember.taken = false;
     this.respawn();
     this.banner = { text: 'Out of hearts! Back to the start', timer: 2.5 };
@@ -515,14 +512,13 @@ export class Game {
   /** Back to the last checkpoint, with the world reset to how it started. */
   respawn() {
     this.reachedGoal = false;
+    this.resetPowers();
     this.player.placeAt(this.checkpoint);
     for (const enemy of this.enemies) enemy.reset();
-    this.level.reset();
     this.fireballs = [];
     this.orbs = [];
     this.bossBeaten = false;
     this.bossWoke = false;
-    this.slowing = false;
     this.particles.clear();
     this.openGates = [...this.level.gates.keys()].filter((c) => this.level.isGateOpen(c)).length;
     this.safeTimer = CONFIG.player.safeTime;
@@ -555,11 +551,6 @@ export class Game {
       && Math.floor(this.safeTimer * 10) % 2 === 0;
     if (!blink) this.player.draw(ctx, view, blend);
 
-    // A blue tint shows that time is slowed.
-    if (this.slowing) {
-      ctx.fillStyle = 'rgba(80, 140, 255, 0.12)';
-      ctx.fillRect(0, 0, CONFIG.screen.width, CONFIG.screen.height);
-    }
     drawHud(ctx, this);
     if (this.boss?.awake && this.boss.visible && this.state === 'playing') drawBossBar(ctx, this.boss);
     if (this.banner) drawBanner(ctx, this.banner.text);

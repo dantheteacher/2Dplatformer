@@ -16,8 +16,7 @@ const KEY_TO_ACTION = {
   Enter: 'confirm',
   ArrowDown: 'down',
   KeyE: 'fireball',
-  KeyW: 'slow', // Hold to slow time.
-  KeyF: 'ice', // Ice ball: grown-up Elle only (levels 1 and 2).
+  KeyF: 'ice', // Ice ball (once Elle has learned it).
 };
 
 // Testing shortcuts. They only work when CONFIG.devShortcuts is true (the

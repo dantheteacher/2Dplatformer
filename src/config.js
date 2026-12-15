@@ -22,9 +22,10 @@ export const CONFIG = {
 
   tile: 16,
 
+  // Elle, the hero: a teenage girl in a mage's robe.
   player: {
     width: 10,
-    height: 18,
+    height: 20,
 
     // Running
     maxSpeed: 140,
@@ -38,6 +39,7 @@ export const CONFIG = {
     jumpSpeed: 350, // Launch speed. A standing jump clears 4 tiles.
     runJumpBonus: 0.12, // Extra launch speed, as a share of running speed.
     jumpCutSpeed: 120, // Letting go of jump early limits upward speed to this.
+    doubleJumpSpeed: 330, // Launch speed of the double jump, in mid-air.
     riseGravity: 900,
     fallGravity: 1300, // Falling is heavier than rising, so jumps feel snappy.
     maxFallSpeed: 380,
@@ -45,9 +47,6 @@ export const CONFIG = {
     // Forgiveness
     coyoteTime: 0.1, // You can still jump this long after leaving a ledge.
     jumpBuffer: 0.12, // A jump pressed this long before landing still counts.
-
-    // These first numbers are shared by young Elle (the tutorial) and grown-up
-    // Elle (levels 1 and 2). Grown-up Elle's own extras are under `elle` below.
 
     // Stomping
     stompBounce: 230, // Bounce speed after landing on an enemy...
@@ -71,7 +70,7 @@ export const CONFIG = {
       maxOnScreen: 2,
     },
     ice: {
-      // Elle's ice ball (levels 1 and 2): freezes an enemy into a block of ice.
+      // Elle's ice ball: freezes an enemy into a block of ice.
       speed: 220,
       range: 140, // Pixels it can fly before it melts away.
       fizzleTime: 0.25,
@@ -81,21 +80,6 @@ export const CONFIG = {
       bossFreezeTime: 2, // The Dark King breaks free sooner...
       bossImmuneTime: 2.5, // ...and can't be frozen again straight away.
     },
-    slow: {
-      // Works only while the key is held, using up a meter.
-      scale: 0.35, // The world runs at this share of normal speed. Elle does not.
-      meter: 3, // A full meter lasts this many seconds of holding.
-      refill: 0.5, // Meter seconds regained per second while not holding.
-      minToStart: 0.3, // An almost empty meter must refill this far first.
-    },
-  },
-
-  // Grown-up Elle, the hero of levels 1 and 2: taller than young Elle in the
-  // tutorial, and she can jump once more in mid-air (a double jump).
-  elle: {
-    width: 10,
-    height: 22,
-    doubleJumpSpeed: 330, // Launch speed of the jump in mid-air.
   },
 
   enemies: {
@@ -125,10 +109,6 @@ export const CONFIG = {
     shootEvery: 1.7, // Seconds between shadow orbs (1.2 when hurt).
     orbSpeed: 95,
     orbLife: 5,
-  },
-
-  gates: {
-    timedOpen: 1.2, // A timed gate stays open this long after you leave its plate.
   },
 
   music: {

@@ -1,5 +1,5 @@
 // fireball.js - the spells that fly: Elle's fireball, and her ice ball
-// (grown-up Elle only). Both fly straight ahead and go out when they hit a wall, hit an
+// (once she has learned it). Both fly straight ahead and go out when they hit a wall, hit an
 // enemy, or reach their range. game.js decides what each one does to an enemy.
 
 import { CONFIG } from '../config.js';

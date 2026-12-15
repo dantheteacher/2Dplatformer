@@ -17,11 +17,7 @@ export class MovingPlatform {
     this.vy = 0;
   }
 
-  /**
-   * `dt` is world time, which is shorter while time is slowed. `realDt` is
-   * used for the speed, so a player stepping off keeps the right momentum.
-   */
-  update(dt, realDt = dt) {
+  update(dt) {
     this.prevX = this.x;
     this.prevY = this.y;
     this.time += dt;
@@ -30,8 +26,9 @@ export class MovingPlatform {
     const progress = (1 - Math.cos((this.time / this.period) * Math.PI * 2)) / 2;
     this.x = lerp(this.from.x, this.to.x, progress);
     this.y = lerp(this.from.y, this.to.y, progress);
-    this.vx = (this.x - this.prevX) / realDt;
-    this.vy = (this.y - this.prevY) / realDt;
+    // Its speed, so a player stepping off keeps the right momentum.
+    this.vx = (this.x - this.prevX) / dt;
+    this.vy = (this.y - this.prevY) / dt;
   }
 
   draw(ctx, view, blend) {

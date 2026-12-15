@@ -8,8 +8,6 @@
 //      here up to the sky,   f  dragonfly drone that hovers up and down
 //      that opens once every a  axe soldier
 //      enemy in its section is defeated
-//   T  timed gate: like G, but opens for a moment when you step on
-//   P  the pressure plate in the same section
 //   e  ember to collect
 //
 // The level is a list of sections placed side by side. Each section's rows are
@@ -29,10 +27,13 @@
 //   zone       which art and music to use: 'village', 'dunes', 'cave',
 //              'mountain', 'city' or 'palace'
 //   story      a story beat to play when the player enters the section
+//   unlock     a power Elle gains when she enters the section: 'doubleJump'
+//              or 'ice' (the tutorial teaches them one at a time)
 //   kingAnchors  the columns the Dark King can teleport between
 //
 // A level can set `strength` (2 in level 2) to multiply every enemy's health,
-// and `goal`: 'house' (Elle's home) or 'gate' (a great city gate).
+// `goal`: 'house' (Elle's home) or 'gate' (a great city gate), and `powers`:
+// the powers Elle has from the start, besides the fireball.
 //
 // The levels themselves are in the levels/ folder.
 
@@ -75,8 +76,7 @@ class Level {
     this.labels = [];
     this.enemies = [];
     this.gates = new Map(); // column -> the enemies that must fall to open it
-    this.switches = []; // One per section with a plate: { plates, timer }
-    this.timedGates = new Map(); // column -> its switch
+    this.unlocks = []; // { x, power }: Elle gains `power` when she passes x.
     this.geysers = new Map(); // column -> { local, entry }: see isGeyserActive
     this.zones = Array(columns).fill('village'); // Which art each column uses.
     this.embers = []; // { x, y, taken }
@@ -94,8 +94,9 @@ class Level {
       for (let c = 0; c < section.width; c++) this.grid[row][offset + c] = '#';
     }
     if (section.story) this.storyTriggers.push({ x: (offset + 1) * TILE, id: section.story });
-    // Gates and plates only work with things in their own section.
-    const local = { enemies: [], minions: [], switch: { plates: [], timer: 0 } };
+    if (section.unlock) this.unlocks.push({ x: offset * TILE, power: section.unlock });
+    // Gates only work with the enemies in their own section.
+    const local = { enemies: [], minions: [] };
     section.rows.forEach((text, index) => {
       if (text.length > section.width) {
         throw new Error(`Section "${section.label}", row ${index} is too wide`);
@@ -112,7 +113,6 @@ class Level {
       if (!king.anchors.includes(king.spawn.x)) king.anchors.push(king.spawn.x);
     }
     this.enemies.push(...local.enemies);
-    if (local.switch.plates.length > 0) this.switches.push(local.switch);
 
     for (const { from, to, tiles, period } of section.platforms ?? []) {
       const toPixels = ({ column, up }) => ({
@@ -146,11 +146,6 @@ class Level {
         for (let r = row; r >= 0 && this.grid[r][column] !== '#'; r--) this.grid[r][column] = 'G';
         this.gates.set(column, local.enemies);
         break;
-      case 'T':
-        for (let r = row; r >= 0 && this.grid[r][column] !== '#'; r--) this.grid[r][column] = 'T';
-        this.timedGates.set(column, local.switch);
-        break;
-      case 'P': local.switch.plates.push({ column, row }); break;
       case 'e': this.embers.push({ x: point.x, y: point.y - TILE / 2, taken: false }); break;
       case '~': this.grid[row][column] = '~'; break;
       case 's': local.enemies.push(new SwordSoldier(point, this.strength)); break;
@@ -178,7 +173,6 @@ class Level {
     if (row < 0 || row >= ROWS) return false; // Open sky, bottomless pits.
     const tile = this.grid[row][column];
     if (tile === 'G') return !this.isGateOpen(column);
-    if (tile === 'T') return this.timedGates.get(column).timer <= 0;
     if (tile === '{' || tile === '}') return this.isGeyserActive(column);
     return tile === '#';
   }
@@ -203,26 +197,6 @@ class Level {
       if (body.x + body.width >= left - 1 && body.x <= left + TILE + 1) return column;
     }
     return -1;
-  }
-
-  /**
-   * Standing on a plate holds its gate open. After stepping off, the gate
-   * stays open for CONFIG.gates.timedOpen seconds. `dt` is world time, so
-   * slowing time makes the gate stay open longer for the player.
-   */
-  update(dt, player) {
-    for (const sw of this.switches) {
-      const onPlate = sw.plates.some(({ column, row }) => player.x < (column + 1) * TILE
-        && player.x + player.width > column * TILE
-        && player.y + player.height > row * TILE
-        && player.y < (row + 1) * TILE);
-      sw.timer = onPlate ? CONFIG.gates.timedOpen : Math.max(0, sw.timer - dt);
-    }
-  }
-
-  /** Close every timed gate, for a fresh start at a checkpoint. */
-  reset() {
-    for (const sw of this.switches) sw.timer = 0;
   }
 
   /** A gate opens when every enemy in its section has been defeated. */
@@ -260,19 +234,6 @@ class Level {
       }
     }
 
-    // Plates: a button on the floor, with a bar above showing time left.
-    for (const sw of this.switches) {
-      for (const { column, row } of sw.plates) {
-        const x = column * TILE - view.x;
-        const y = (row + 1) * TILE - view.y;
-        ctx.fillStyle = sw.timer > 0 ? '#8fe8df' : '#4fb8b0';
-        ctx.fillRect(x + 1, y - (sw.timer > 0 ? 2 : 4), TILE - 2, 4);
-        if (sw.timer > 0) {
-          ctx.fillRect(x, y - 30, (TILE * 2) * (sw.timer / CONFIG.gates.timedOpen), 3);
-        }
-      }
-    }
-
     // Lanterns at checkpoints light up once reached: Elle lights them with fire.
     for (const point of this.checkpoints) {
       const lit = point.x <= activeCheckpoint.x;
@@ -294,11 +255,9 @@ class Level {
 
   drawTile(ctx, column, row, x, y) {
     const tile = this.grid[row][column];
-    if (tile === 'G' || tile === 'T') {
-      if (!this.isSolid(column, row)) return; // Open: draw nothing.
-      if (tile === 'G') drawBars(ctx, x, y, '#4a3a30', '#8a7460'); // Dark iron
-      else drawBars(ctx, x, y, '#2f7f7a', '#8fe8df'); // Magic teal
-      return;
+    if (tile === 'G') {
+      if (this.isSolid(column, row)) drawBars(ctx, x, y, '#4a3a30', '#8a7460'); // Dark iron
+      return; // Open: draw nothing.
     }
     if (tile === '{' || tile === '}') {
       const bottom = this.grid[row + 1]?.[column] === '#';

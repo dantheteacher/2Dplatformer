@@ -365,8 +365,7 @@ export class Music {
       case 'ember': notes(['E6', 'B6'], 0.06, 'sine', 0.2); break; // Two-note sparkle
       case 'lamp': notes(['C5', 'E5', 'G5'], 0.07, 'triangle', 0.25); break;
       case 'gate': notes(['C3', 'G3', 'C4'], 0.1, 'square', 0.08); break;
-      case 'plate': play(800, 600, 0.05, 'square', 0.08); break; // Click
-      case 'slow': play(600, 200, 0.4, 'sine', 0.2); break; // Pitch drops: time slows
+      case 'power': notes(['G4', 'C5', 'E5', 'G5', 'C6'], 0.07, 'triangle', 0.3); break; // A new power!
       case 'doubleJump': play(500, 950, 0.12, 'triangle', 0.14); break; // Higher "bwip"
       case 'ice': play(1500, 700, 0.18, 'triangle', 0.1); break; // Icy "fsst"
       case 'freeze': notes(['E6', 'G6', 'B6'], 0.04, 'sine', 0.18); break; // Crystal tinkle

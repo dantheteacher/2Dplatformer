@@ -209,10 +209,6 @@ function noFireballs(game) {
   game.castFireball = () => {};
 }
 
-function noSlowMotion(game) {
-  game.canSlow = () => false;
-}
-
 test('touching a sword soldier from the side costs a heart and knocks you back', () => {
   const { game, input } = newGame();
   const soldier = game.enemies.find((e) => e.constructor.name === 'SwordSoldier');
@@ -354,42 +350,11 @@ test('an axe soldier takes two fireballs, and blocks the way until then', () => 
   assert.equal(axeSoldier.alive, false);
 });
 
-test('slow motion slows the world but not the player', () => {
-  const { game, input } = newGame();
-  const platform = game.platforms[0];
-  const before = platform.time;
-  input.press('KeyW');
-  input.press('ArrowRight');
-  run(game, 0.3);
-  assert.ok(Math.abs(platform.time - before - 0.3 * CONFIG.spells.slow.scale) < 0.01);
-  assert.equal(game.player.vx, CONFIG.player.maxSpeed);
-  input.release('ArrowRight');
-  input.release('KeyW');
-  game.step(STEP);
-  assert.equal(game.timeScale, 1, 'letting go stops it at once');
-  input.press('KeyW');
-  game.step(STEP);
-  assert.equal(game.timeScale, CONFIG.spells.slow.scale, 'holding again restarts it');
-  run(game, CONFIG.spells.slow.meter);
-  assert.equal(game.timeScale, 1, 'an empty meter stops it, even while held');
-  input.release('KeyW');
-  run(game, 0.2);
-  input.press('KeyW');
-  game.step(STEP);
-  assert.equal(game.timeScale, 1, 'it needs to refill a little first');
-});
-
 test('no shortcut: the axe-soldier tunnel cannot be passed without fireballs', () => {
   const { solved, furthest } = solve(15000, noFireballs);
   const { game } = newGame();
   const tunnelEnd = sectionStart(game, '8.') + 28;
   assert.ok(!solved && furthest < tunnelEnd, `got to column ${furthest.toFixed(0)}`);
-});
-
-test('no shortcut: the timed gate cannot be reached without slow motion', () => {
-  const { solved, furthest } = solve(15000, noSlowMotion);
-  const gate = [...newGame().game.level.timedGates.keys()][0];
-  assert.ok(!solved && furthest < gate, `got to column ${furthest.toFixed(0)}`);
 });
 
 test('reaching the door of home ends the tutorial with Elle hopping for joy', () => {
@@ -421,8 +386,8 @@ test('level 1 can be finished from start to the city gate', () => {
 
 test('level 1 crosses the dunes, the caves and the mountains, with 20 embers', () => {
   const { level } = newLevel1().game;
-  assert.equal(level.columns, 502);
-  assert.deepEqual([0, 191, 192, 361, 362, 501].map((c) => level.zones[c]),
+  assert.equal(level.columns, 450);
+  assert.deepEqual([0, 139, 140, 309, 310, 449].map((c) => level.zones[c]),
     ['dunes', 'dunes', 'cave', 'cave', 'mountain', 'mountain']);
   assert.equal(level.embers.length, 20);
 });

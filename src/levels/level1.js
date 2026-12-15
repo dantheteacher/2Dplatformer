@@ -1,12 +1,12 @@
-// level1.js - Level 1: The Walled City. Grown-up Elle crosses the desert to
+// level1.js - Level 1: The Walled City. Elle crosses the desert to
 // reach the walled city, where the Dark King rules. Elemental magic is
 // against the law, so she travels by night, through the caves and over the
-// mountains. Four zones, 502 columns in all:
+// mountains. She knows all her powers now: fireball, ice ball and the double
+// jump. Three zones, 450 columns in all:
 //
-//   Desert edge     columns   0-51    learn the double jump and the ice ball
-//   The Dunes       columns  52-191   sword soldiers, axe soldiers, pits, ledges
-//   Sandstone Caves columns 192-361   low ceilings, axe-soldier tunnels, a timed gate
-//   Mountain Pass   columns 362-501   bridges over a deep canyon, up to the city gate
+//   The Dunes       columns   0-139   sword soldiers, axe soldiers, pits, ledges
+//   Sandstone Caves columns 140-309   low ceilings, axe-soldier tunnels, gate fights
+//   Mountain Pass   columns 310-449   bridges over a deep canyon, up to the city gate
 //
 // 20 embers are hidden along the way. The map symbols are explained at the
 // top of level.js. Rows are aligned to the bottom; the last rows are ground.
@@ -19,53 +19,18 @@ export const LEVEL1 = {
   name: 'Level 1: The Walled City',
   goal: 'gate',
   endStory: 'gate',
-  hero: 'elle',
+  powers: ['doubleJump', 'ice'], // Elle learned these in the tutorial.
   sections: [
-    // ---- Desert edge: two new powers -----------------------------------
-    {
-      zone: 'dunes',
-      story: 'start',
-      label: '1. Too high? Press jump again in mid-air',
-      width: 24,
-      rows: [
-        '........................',
-        '..............######....',
-        '..............######....',
-        '..............######....',
-        '..............######....',
-        '..S...........######....',
-        ...ground(24),
-      ],
-    },
-    {
-      // Too wide even for a double jump: freeze the drone (F) and stand on it,
-      // or bounce off it.
-      zone: 'dunes',
-      story: 'ice',
-      label: '2. F: ice ball. Frozen enemies are safe to stand on',
-      width: 28,
-      rows: [
-        '............................',
-        '............................',
-        '.............f..............',
-        '............................',
-        '............................',
-        '.C..........................',
-        '######................######',
-        '######................######',
-        '######................######',
-      ],
-    },
     // ---- The Dunes -----------------------------------------------------
     {
       zone: 'dunes',
-      story: 'dunes',
+      story: 'start',
       width: 24,
       rows: [
         '...........e............',
         '..........###...........',
         '........................',
-        '.C..................s...',
+        '..S.................s...',
         ...ground(24),
       ],
     },
@@ -174,13 +139,13 @@ export const LEVEL1 = {
       ],
     },
     {
-      // Step on the plate, hold W, and run before the gate shuts.
+      // A gate that opens once the axe soldier and the sword soldier fall.
       zone: 'cave',
       ceiling: 8,
       width: 26,
       rows: [
         '.......................e..',
-        '.C..P...............T.....',
+        '.C........a......s...G....',
         ...ground(26),
       ],
     },
@@ -311,20 +276,12 @@ export const LEVEL1_STORY = {
   start: [
     { speaker: 'Elle', text: 'In this kingdom, elemental magic is against the law. The Dark King made it so.' },
     { speaker: 'Elle', text: 'He hunts anyone born with fire or frost in their hands. People like me.' },
-    { speaker: 'Elle', text: 'But I am grown now, and I have practised in secret. I can even jump on the wind.' },
     { speaker: 'Elle', text: 'To save the kingdom, I must reach the walled city, and face him.' },
-  ],
-  ice: [
-    { speaker: 'Elle', text: 'A gap too wide for any jump. Time for my newest trick.' },
-    { speaker: 'Elle', text: 'My ice ball (F) freezes things solid, and frozen things make good stepping stones.' },
-  ],
-  dunes: [
-    { speaker: 'Elle', text: 'The King\'s soldiers patrol the dunes at night. Sword soldiers fall to a good stomp.' },
     { speaker: 'Elle', text: 'And I will gather every ember I find. Each one is a spark of the old magic.' },
   ],
   cave: [
     { speaker: 'Carved on the wall', text: 'Here hid the last of the mages, when the Dark King took the throne.' },
-    { speaker: 'Carved on the wall', text: 'Steel cannot stop fire. Time bends for those who hold it still.' },
+    { speaker: 'Carved on the wall', text: 'Steel cannot stop fire. Frost holds what fire cannot reach.' },
   ],
   mountain: [
     { speaker: 'Elle', text: 'The mountain pass. Beyond it, the walls of the city.' },

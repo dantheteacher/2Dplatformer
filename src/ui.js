@@ -38,31 +38,17 @@ export function drawHud(ctx, game) {
     drawText(ctx, `${game.embersTaken}/${total}`, SCREEN_W / 2 - 12, 8, { color: '#ffd36b' });
   }
 
-  // Ice ball (grown-up Elle only): a light blue icon, dim while it cools down.
-  if (game.hasIce) {
-    ctx.fillStyle = game.iceCooldown <= 0 ? '#bfeaff' : '#3a5a6a';
-    ctx.fillRect(SCREEN_W - 112, 8, 8, 8);
-    drawText(ctx, 'F', SCREEN_W - 101, 8, { color: '#cbae82' });
-  }
-
-  // Fireball: a flame icon, dim while it cools down.
-  const { spells } = CONFIG;
+  // Spells: a flame icon for the fireball and, once she has learned it, a
+  // light blue icon for the ice ball. Each is dim while it cools down.
   const fireReady = game.fireballCooldown <= 0;
   ctx.fillStyle = fireReady ? '#ff7a2f' : '#5a3a2a';
-  ctx.fillRect(SCREEN_W - 84, 8, 8, 8);
-  drawText(ctx, 'E', SCREEN_W - 73, 8, { color: '#cbae82' });
-
-  // Slow motion: a meter that drains while W is held and refills otherwise.
-  // Bright while in use, dim while too empty to start.
-  const fill = game.slowMeter / spells.slow.meter;
-  let color = '#6fa3ff';
-  if (game.slowing) color = '#bcd4ff';
-  else if (game.slowMeter < spells.slow.minToStart) color = '#3a4f7a';
-  ctx.fillStyle = '#2d1a0c';
-  ctx.fillRect(SCREEN_W - 56, 9, 36, 6);
-  ctx.fillStyle = color;
-  ctx.fillRect(SCREEN_W - 56, 9, Math.round(36 * fill), 6);
-  drawText(ctx, 'W', SCREEN_W - 16, 8, { color: '#cbae82' });
+  ctx.fillRect(SCREEN_W - 26, 8, 8, 8);
+  drawText(ctx, 'E', SCREEN_W - 15, 8, { color: '#cbae82' });
+  if (game.hasIce) {
+    ctx.fillStyle = game.iceCooldown <= 0 ? '#bfeaff' : '#3a5a6a';
+    ctx.fillRect(SCREEN_W - 54, 8, 8, 8);
+    drawText(ctx, 'F', SCREEN_W - 43, 8, { color: '#cbae82' });
+  }
 }
 
 /** A small pixel heart, 11 by 9. */
@@ -99,8 +85,8 @@ export function drawPause(ctx) {
   drawText(ctx, 'PAUSED', SCREEN_W / 2, 80, { ...middle, size: 20 });
   const lines = [
     'Move: left / right arrows    Jump: Space or Up',
-    'Fireball: E    Slow time: hold W    Ice ball: F',
-    'Double jump: press jump again in the air',
+    'Fireball: E    Ice ball: F (once learned)',
+    'Double jump: press jump again in the air (once learned)',
     'Esc: resume    R: restart from checkpoint    Enter: menu',
     'M: music on / off',
   ];
@@ -127,7 +113,7 @@ export function drawDebug(ctx, game) {
   const { player } = game;
   const lines = [
     `fps      ${(1 / game.frameTime).toFixed(0)}`,
-    `hearts   ${game.hearts}  time x${game.timeScale}`,
+    `hearts   ${game.hearts}`,
     `speed x  ${player.vx.toFixed(0)}`,
     `speed y  ${player.vy.toFixed(0)}`,
     `grounded ${player.grounded}`,

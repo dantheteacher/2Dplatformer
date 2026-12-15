@@ -10,12 +10,13 @@ of all her powers to defeat him.
 
 A title menu leads to:
 
-- **Tutorial: The Way Home**: young Elle, still a girl, finds her way home
-  through her village at night while the King's soldiers search for magic.
-  Ten sections that each teach one skill, ending at her front door.
-- **Level 1: The Walled City**: grown-up Elle crosses the desert to the walled
-  city: the dunes, the sandstone caves and the mountain pass (502 columns).
-  The first two sections teach her new powers. Lanterns mark checkpoints, 20
+- **Tutorial: The Way Home**: Elle, a teenage girl in a mage's robe, finds
+  her way home through her village at night while the King's soldiers search
+  for magic. Eleven sections that each teach one skill, ending at her front
+  door. Her double jump and ice ball awaken in sections 9 and 10.
+- **Level 1: The Walled City**: Elle crosses the desert to the walled city:
+  the dunes, the sandstone caves and the mountain pass (450 columns).
+  Lanterns mark checkpoints, 20
   embers are hidden along the way, and story scenes play as typewriter dialogue.
 - **Level 2: The Dark King**: inside the city, over the rooftops, through the
   tunnels beneath it and into the palace, to the Dark King's throne hall. It
@@ -41,10 +42,9 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 |---|---|
 | Move | Left / right arrows |
 | Jump (hold for higher) | Space or up arrow |
-| Double jump (levels 1 and 2) | jump again in mid-air |
+| Double jump (from tutorial section 9) | jump again in mid-air |
 | Fireball | E |
-| Slow time (hold) | W |
-| Ice ball (levels 1 and 2) | F |
+| Ice ball (from tutorial section 10) | F |
 | Pause | Esc |
 | Restart from checkpoint | R |
 | Music on / off | M |
@@ -55,16 +55,15 @@ If an edit does not show up, do a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 - **Fireball** (E): flies straight ahead up to 10 tiles, then fizzles out in
   a puff of smoke. A short cooldown, at most two on screen.
-- **Slow time** (hold W): while held, the world runs at 35% speed, but Elle
-  does not. Letting go stops it. Holding drains a 3-second meter (the bar in
-  the top right), which refills when you let go.
-- **Ice ball** (F, grown-up Elle): freezes an enemy for 3.5 seconds. Frozen
+- **Ice ball** (F): freezes an enemy for 3.5 seconds. Frozen
   enemies can't move or hurt you, and you can stand on them like a block of ice.
-- **Double jump** (grown-up Elle): press jump again in mid-air, once per jump.
+- **Double jump**: press jump again in mid-air, once per jump.
   Bouncing off an enemy gives it back.
 
-Young Elle in the tutorial only knows the fireball and slow time. Level 1's
-first two sections can't be passed without the double jump and the ice ball.
+Elle starts the tutorial with only the fireball. Walking into section 9 awakens
+the double jump, and section 10 the ice ball; neither section can be passed
+without its power. They come last on purpose, because a double jump would let
+you skip the earlier sections. Levels 1 and 2 start with every power.
 
 ## Hearts
 
@@ -136,8 +135,9 @@ sound after a key press or click, so it starts on your first key. M mutes it.
 All the pixel art is written as text in `src/sprites.js`, in a desert palette:
 dark brown `#2D1A0C`, warm earth `#7C532D`, gold sand `#BA9261` and desert gold
 `#CBAE82`, with Elle's teal cloak and the Dark King's crimson and purple as
-accents. Elle is drawn from parts (head, body, legs), so a walking frame only
-swaps the legs.
+accents. Elle is a teenage girl with long auburn hair, in a teal mage's robe
+with a gold sash. She is drawn from parts (head, robe, feet), so a walking frame
+only swaps the feet.
 
 ## Code tour
 
@@ -180,5 +180,5 @@ npm test
 
 This checks the movement and enemy rules, and a small search program plays the
 course to prove that it can be finished. It also plays it with an ability taken
-away (no ledges, no stomping, no fireballs, no slow motion) to prove there is no
+away (no ledges, no stomping, no fireballs, no double jump, no drone) to prove there is no
 shortcut past any section.

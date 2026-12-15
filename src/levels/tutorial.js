@@ -1,13 +1,16 @@
-// tutorial.js - the tutorial: young Elle, still a girl, finds her way home
+// tutorial.js - the tutorial: Elle, still a teenager, finds her way home
 // through her village at night. Each section teaches one thing, and is built
 // so that the only way forward is to do what its label says.
+//
+// Elle starts with only the fireball. Her double jump awakens in section 9
+// and her ice ball in section 10 (see `unlock`). They come last on purpose:
+// with a double jump, the earlier sections could be jumped over.
 //
 // The map symbols are explained at the top of level.js.
 
 export const TUTORIAL = {
   name: 'Tutorial: The Way Home',
   goal: 'house', // What stands at F: Elle's home.
-  hero: 'youngElle',
   endStory: 'home',
   sections: [
   {
@@ -138,20 +141,46 @@ export const TUTORIAL = {
     ],
   },
   {
-    // Stepping on the plate opens the gate for 1.2 seconds of world time. That is
-    // not long enough to run there, unless time is slowed (Elle isn't slowed).
-    label: '9. Step on the plate, hold W to slow time, and run',
-    width: 34,
+    // The block is 6 tiles tall: too high for one jump, but not for two.
+    unlock: 'doubleJump',
+    story: 'wind',
+    label: '9. Too high? Press jump again in mid-air',
+    width: 24,
     rows: [
-      '.C..P..................T..........',
-      '##################################',
-      '##################################',
-      '##################################',
+      '........................',
+      '..............######....',
+      '..............######....',
+      '..............######....',
+      '..............######....',
+      '..............######....',
+      '.C............######....',
+      '########################',
+      '########################',
+      '########################',
+    ],
+  },
+  {
+    // Too wide even for a double jump: freeze the drone (F) and stand on it,
+    // or bounce off it.
+    unlock: 'ice',
+    story: 'frost',
+    label: '10. F: ice ball. Frozen enemies are safe to stand on',
+    width: 28,
+    rows: [
+      '............................',
+      '............................',
+      '.............f..............',
+      '............................',
+      '............................',
+      '.C..........................',
+      '######................######',
+      '######................######',
+      '######................######',
     ],
   },
   {
     // F marks the door of Elle's home.
-    label: '10. Find your way home',
+    label: '11. Find your way home',
     width: 24,
     rows: [
       '.C............F.........',
@@ -163,24 +192,31 @@ export const TUTORIAL = {
 ],
 };
 
-// What the characters say. Young Elle is out after dark, and the King's
+// What the characters say. Elle is out after dark, and the King's
 // soldiers are searching the village for anyone who uses magic.
 export const TUTORIAL_STORY = {
   village: [
-    { speaker: 'Young Elle', text: 'I stayed out too late in the dunes again. Mother will be so worried.' },
-    { speaker: 'Young Elle', text: 'The King\'s soldiers are in the village tonight, looking for magic.' },
-    { speaker: 'Young Elle', text: 'Magic is against the law. But I can\'t help it: sparks fly from my hands.' },
+    { speaker: 'Elle', text: 'I stayed out too late in the dunes again. Mother will be so worried.' },
+    { speaker: 'Elle', text: 'The King\'s soldiers are in the village tonight, looking for magic.' },
+    { speaker: 'Elle', text: 'Magic is against the law. But I can\'t help it: sparks fly from my hands.' },
   ],
   soldiers: [
-    { speaker: 'Young Elle', text: 'Soldiers, guarding the gate! If I jump on their helmets, maybe they will run.' },
+    { speaker: 'Elle', text: 'Soldiers, guarding the gate! If I jump on their helmets, maybe they will run.' },
   ],
   spark: [
-    { speaker: 'Young Elle', text: 'Axe soldiers block the alley. I have to use my fire. Just this once.' },
-    { speaker: 'Young Elle', text: 'And if I hold my breath and wish, time itself slows down around me.' },
+    { speaker: 'Elle', text: 'Axe soldiers block the alley. I have to use my fire (E). Just this once.' },
+  ],
+  wind: [
+    { speaker: 'Elle', text: 'That wall is too high... wait. The wind is lifting me!' },
+    { speaker: 'Elle', text: 'A new power: jump, then jump again in mid-air.' },
+  ],
+  frost: [
+    { speaker: 'Elle', text: 'My fingers are freezing. Frost? Fire AND frost? That is not supposed to happen.' },
+    { speaker: 'Elle', text: 'An ice ball (F) freezes things solid. Frozen things make good stepping stones.' },
   ],
   home: [
     { speaker: 'Mother', text: 'Elle! Inside, quickly. Did anyone see you use your magic?' },
-    { speaker: 'Young Elle', text: 'Only the soldiers... Mother, why is magic a crime?' },
+    { speaker: 'Elle', text: 'Mother, I can do fire, wind AND frost now. Why is magic a crime?' },
     { speaker: 'Mother', text: 'Because the Dark King fears it. One day, little spark, you will show him why.' },
   ],
 };

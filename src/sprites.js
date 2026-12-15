@@ -19,10 +19,8 @@ const PALETTE = {
   s: '#b07a55', // skin shadow
   H: '#8a3b1e', // Elle's auburn hair
   h: '#5e2612', // hair shadow
-  T: '#2f9a8f', // Elle's teal cloak and scarf
-  t: '#1f6b64', // cloak shadow
-  U: '#e8d8b0', // Elle's sand-coloured tunic
-  u: '#bfa77a', // tunic shadow
+  T: '#2f9a8f', // Elle's teal robe
+  t: '#1f6b64', // robe shadow
   O: '#5a3a1e', // boots, axe handle
   A: '#a8a49a', // soldiers' steel armour
   a: '#66625a', // armour shadow
@@ -41,75 +39,50 @@ const PALETTE = {
   V: '#3a2848', // the Dark King's robe
   v: '#140c1c', // robe shadow, the dark inside his hood
   N: '#ff4a3a', // glowing red eyes
-  G: '#e8c060', // the Dark King's gold crown
+  G: '#e8c060', // gold: Elle's sash and hem, the Dark King's crown
   M: '#e070ff', // the Dark King's shadow magic
   Q: '#4a3658', // shade
   q: '#2a1e36', // shade shadow
 };
 
-// The heroes are built from parts (head, body and legs), so a walking frame
-// only needs new legs, and a cheering frame only needs hands in the air.
+// Elle is built from parts (head, robe and feet), so a walking frame only
+// needs new feet, and a cheering frame only needs hands in the air.
 
 /** Put hands ('S') at both edges of the given rows. */
 function withHands(rows, which) {
   return rows.map((row, i) => (which.includes(i) ? `S${row.slice(1, -1)}S` : row));
 }
 
-// Young Elle (tutorial): 10 by 18. Auburn ponytail, teal scarf.
-const YOUNG_HEAD = [
-  '...hhhh...',
-  '..hHHHHh..',
-  '.hHHHHHHh.',
-  'hhHHSSSSH.',
-  'hhHSSSESE.',
-  'h.HSSSSSS.',
-  'h...SSSs..',
-  '..TTTTTT..',
-];
-const YOUNG_BODY = [
-  '.TTtTTTTT.',
-  'SUUUUUUUUS',
-  '.UUUUUUUU.',
-  '.UUuuuuUU.',
-  '.UUUUUUUU.',
-  '.uuuuuuuu.',
-];
-const YOUNG_LEGS = {
-  stand: ['..KK..KK..', '..KK..KK..', '..OO..OO..', '..OOO.OOO.'],
-  walk: ['.KK....KK.', '.KK....KK.', 'OO......OO', 'OOO.....OO'],
-  jump: ['..KKKKKK..', '..OO..OO..', '..OO..OO..', '..........'],
-};
-const YOUNG_BODY_UP = ['.TTtTTTTT.', '.UUUUUUUU.', ...YOUNG_BODY.slice(2)];
-
-// Grown-up Elle (levels 1 and 2): 12 by 22. Teal hooded cloak.
+// Elle: 12 by 20. A teenage girl with long auburn hair, in a teal mage's
+// robe with a gold sash and a gold hem.
 const ELLE_HEAD = [
-  '....TTTT....',
-  '...TTTTTT...',
-  '..TTHHHHHT..',
-  '..THHSSSSS..',
-  '..THSSSESE..',
-  '..TTHSSSSS..',
-  '..TTH.SSs...',
-  '..TTTTTTTT..',
+  '...hhhhh....',
+  '..hHHHHHh...',
+  '.hHHHHHHHh..',
+  '.hHHSSSSSH..',
+  '.hHSSSESES..',
+  '.hHSSSSSS...',
+  '.hH.SSSs....',
 ];
-const ELLE_BODY = [
-  '.TTtUUUUtTT.',
-  '.TTtUUUUUtT.',
-  '.TtUUUUUUUt.',
-  '.TtSUUUUUUS.',
-  '.TtUUuuuuUt.',
-  '.TtUUUUUUUt.',
-  '.TtUUUUUUUt.',
-  '.ttUUUUUUUt.',
-  '..tUUUUUUt..',
-  '...uuuuuu...',
+const ELLE_ROBE = [
+  '.hTTGTTTTT..',
+  '.TTTGTTTTTT.',
+  'STTtGTTTTTTS',
+  '.TTtGGGGGTT.',
+  '.TTtTTTTTTT.',
+  '.TTtTTTTTTT.',
+  '.TTtTTTTTTT.',
+  '.TtTTTTTTTTt',
+  'tTtTTTTTTTTt',
+  'GGGGGGGGGGGG',
 ];
-const ELLE_LEGS = {
-  stand: ['...KK..KK...', '...KK..KK...', '...OO..OO...', '...OOO.OOO..'],
-  walk: ['..KK....KK..', '..KK....KK..', '..OO....OO..', '..OOO...OOO.'],
-  jump: ['..KK...KK...', '.OO....KK...', '.OOO...OO...', '.......OOO..'],
+// In mid-air the sleeves fly up a little.
+const ELLE_ROBE_UP = ['ShTTGTTTTTS.', '.TTTGTTTTTT.', '.TTtGTTTTTT.', ...ELLE_ROBE.slice(3)];
+const ELLE_FEET = {
+  stand: ['...KK..KK...', '...OO..OO...', '...OOO.OOO..'],
+  walk: ['..KK....KK..', '..OO....OO..', '..OOO...OOO.'],
+  jump: ['..KK...KK...', '.OO....KK...', '.OOO...OO...'],
 };
-const ELLE_BODY_UP = ['STTtUUUUtTTS', ...ELLE_BODY.slice(1, 3), '.TtUUUUUUUt.', ...ELLE_BODY.slice(4)];
 
 // Sword soldier legs: standing, then mid-stride.
 const SWORD_TOP = [
@@ -170,17 +143,11 @@ const KING_ROBE = [
 ];
 
 const ART = {
-  youngStand: [...YOUNG_HEAD, ...YOUNG_BODY, ...YOUNG_LEGS.stand],
-  youngWalk: [...YOUNG_HEAD, ...YOUNG_BODY, ...YOUNG_LEGS.walk],
-  youngJump: [...YOUNG_HEAD, ...YOUNG_BODY_UP, ...YOUNG_LEGS.jump],
-  // Celebrating at home: both hands up, then waving out to the sides.
-  youngCheer: [...withHands(YOUNG_HEAD, [0, 1, 2]), ...YOUNG_BODY_UP, ...YOUNG_LEGS.jump],
-  youngWave: [...withHands(YOUNG_HEAD, [4, 5]), ...YOUNG_BODY_UP, ...YOUNG_LEGS.jump],
-
-  elleStand: [...ELLE_HEAD, ...ELLE_BODY, ...ELLE_LEGS.stand],
-  elleWalk: [...ELLE_HEAD, ...ELLE_BODY, ...ELLE_LEGS.walk],
-  elleJump: [...ELLE_HEAD, ...ELLE_BODY_UP, ...ELLE_LEGS.jump],
-  elleCheer: [...withHands(ELLE_HEAD, [1, 2, 3]), ...ELLE_BODY_UP, ...ELLE_LEGS.stand],
+  elleStand: [...ELLE_HEAD, ...ELLE_ROBE, ...ELLE_FEET.stand],
+  elleWalk: [...ELLE_HEAD, ...ELLE_ROBE, ...ELLE_FEET.walk],
+  elleJump: [...ELLE_HEAD, ...ELLE_ROBE_UP, ...ELLE_FEET.jump],
+  // Celebrating at the end of a level: both hands up.
+  elleCheer: [...withHands(ELLE_HEAD, [1, 2, 3]), '.hTTGTTTTT..', ...ELLE_ROBE.slice(1, 2), '.TTtGTTTTTT.', ...ELLE_ROBE.slice(3), ...ELLE_FEET.stand],
 
   swordSoldier: [...SWORD_TOP, '....aa.aa...', '....aa.aa...', '....OO.OO...', '...OOO.OOO..'],
   swordSoldierWalk: [...SWORD_TOP, '...aa...aa..', '...aa...aa..', '...OO...OO..', '..OOO...OOO.'],

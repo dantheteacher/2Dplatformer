@@ -1,30 +1,20 @@
 // player.js - the hero, Elle: running, jumping and riding platforms.
 //
-// In the tutorial she is young Elle, still a girl, who knows only a little
-// magic. In levels 1 and 2 she is grown up: taller, and she can jump once
-// more in mid-air (a double jump). Everything else is shared.
+// Elle is a teenage girl in a mage's robe. She can always throw fireballs.
+// Her other powers (the double jump and the ice ball) are given to her by
+// game.js once she has learned them: see Game.updatePowers.
 
 import { CONFIG } from '../config.js';
 import { approach, lerp, moveX, moveY } from '../physics.js';
 import { drawSprite } from '../sprites.js';
 
 const P = CONFIG.player;
-const ELLE = CONFIG.elle;
-
-// The pictures for each version of the hero.
-const FRAMES = {
-  youngElle: { stand: 'youngStand', walk: 'youngWalk', jump: 'youngJump', cheer: 'youngCheer', wave: 'youngWave' },
-  elle: { stand: 'elleStand', walk: 'elleWalk', jump: 'elleJump', cheer: 'elleCheer', wave: 'elleStand' },
-};
 
 export class Player {
-  /** `hero` is 'youngElle' (the tutorial) or 'elle' (levels 1 and 2). */
-  constructor(hero = 'youngElle') {
-    this.hero = hero;
-    const grownUp = hero === 'elle';
-    this.width = grownUp ? ELLE.width : P.width;
-    this.height = grownUp ? ELLE.height : P.height;
-    this.airJumps = grownUp ? 1 : 0; // Extra jumps allowed in mid-air.
+  constructor() {
+    this.width = P.width;
+    this.height = P.height;
+    this.airJumps = 0; // Extra jumps allowed in mid-air: 1 once she can double jump.
     this.placeAt({ x: 0, y: 0 });
   }
 
@@ -119,7 +109,7 @@ export class Player {
       this.coyoteTimer = 0;
     } else if (input.pressed('jump') && this.coyoteTimer <= 0 && this.airJumpsLeft > 0) {
       // Double jump: a fresh press in mid-air, once per trip off the ground.
-      this.vy = -ELLE.doubleJumpSpeed;
+      this.vy = -P.doubleJumpSpeed;
       this.airJumpsLeft--;
       this.jumping = true;
       this.doubleJumped = true; // game.js turns this into a sound and sparkles.
@@ -189,15 +179,14 @@ export class Player {
     const x = Math.round(lerp(this.prevX, this.x, blend)) - view.x;
     const y = Math.round(lerp(this.prevY, this.y, blend)) - view.y;
     // Pick a picture: in the air, walking (swap legs every 8 pixels), or standing.
-    const frames = FRAMES[this.hero];
-    let frame = frames.stand;
+    let frame = 'elleStand';
     if (this.celebrating) {
-      // Swap between hands up and hands out a few times a second.
-      frame = Math.floor(this.cheerTime * 6) % 2 === 0 ? frames.cheer : frames.wave;
-    } else if (!this.grounded) frame = frames.jump;
-    else if (Math.abs(this.vx) > 10 && Math.floor(this.x / 8) % 2 === 0) frame = frames.walk;
-    // Grown-up Elle's pictures are 12 pixels wide, one more than her body on each side.
-    const offset = this.hero === 'elle' ? -1 : 0;
-    drawSprite(ctx, frame, x + offset, y, this.facing < 0);
+      // Swap between hands up and hands down a few times a second.
+      frame = Math.floor(this.cheerTime * 6) % 2 === 0 ? 'elleCheer' : 'elleStand';
+    } else if (!this.grounded) frame = 'elleJump';
+    else if (Math.abs(this.vx) > 10 && Math.floor(this.x / 8) % 2 === 0) frame = 'elleWalk';
+    // Her pictures are 12 pixels wide: her robe's sleeves stick out one pixel
+    // beyond her body on each side.
+    drawSprite(ctx, frame, x - 1, y, this.facing < 0);
   }
 }

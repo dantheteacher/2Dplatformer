@@ -1,5 +1,5 @@
-// Checks for grown-up Elle's powers (double jump and ice ball, taught at the
-// start of level 1), and for level 2: stronger enemies, the Dark King, and
+// Checks for Elle's powers (double jump and ice ball, taught at the end of
+// the tutorial), and for level 2: stronger enemies, the Dark King, and
 // unlocking it. Run with: npm test
 
 import test from 'node:test';
@@ -60,12 +60,10 @@ test('level 2 can be finished, once the Dark King is beaten', () => {
   assert.ok(solved, `the solver got stuck near column ${furthest.toFixed(0)}`);
 });
 
-test('in levels 1 and 2 you play as grown-up Elle: taller, and she can jump again in mid-air', () => {
-  assert.equal(newLevel('level1').game.player.hero, 'elle');
+test('in levels 1 and 2 Elle already knows the ice ball and can jump again in mid-air', () => {
+  assert.ok(newLevel('level1').game.hasIce);
   const { game, input } = newLevel('level2');
-  assert.equal(game.player.hero, 'elle');
-  assert.equal(game.player.height, CONFIG.elle.height);
-  assert.ok(game.hasIce, 'and she knows the ice ball');
+  assert.ok(game.hasIce, 'she knows the ice ball');
   run(game, 0.2);
   const groundY = game.player.y;
   input.press('Space');
@@ -80,10 +78,26 @@ test('in levels 1 and 2 you play as grown-up Elle: taller, and she can jump agai
   assert.ok(game.events.length >= 0);
 });
 
-test('young Elle (the tutorial) gets no double jump and no ice ball', () => {
+test('the tutorial teaches the double jump in section 9 and the ice ball in section 10', () => {
+  assert.equal(atSection(9, 'tutorial').game.player.airJumps, 1);
+  assert.ok(!atSection(9, 'tutorial').game.hasIce);
+  const late = atSection(10, 'tutorial').game;
+  assert.ok(late.hasIce);
+  late.restartLevel();
+  assert.ok(!late.hasIce && late.player.airJumps === 0, 'starting over forgets them again');
+
+  // Walking into section 9 is what teaches the double jump.
+  const walker = atSection(8, 'tutorial').game;
+  const unlock = walker.level.unlocks.find((u) => u.power === 'doubleJump');
+  walker.player.placeAt({ x: unlock.x + 20, y: walker.level.checkpoints[7].y });
+  walker.step(STEP);
+  assert.equal(walker.player.airJumps, 1);
+  assert.ok(walker.events.includes('power'));
+});
+
+test('before section 9, Elle gets no double jump', () => {
   const input = new Input();
   const game = new Game(input, { story: false });
-  assert.equal(game.player.hero, 'youngElle');
   assert.ok(!game.hasIce);
   run(game, 0.2);
   const groundY = game.player.y;
@@ -97,15 +111,15 @@ test('young Elle (the tutorial) gets no double jump and no ice ball', () => {
   assert.ok(groundY - top < 5 * TILE);
 });
 
-test('level 1, section 1 needs the double jump', () => {
-  assert.ok(solveSection('level1', 1).solved);
-  const { solved } = solveSection('level1', 1, (g) => { g.player.airJumps = 0; g.player.airJumpsLeft = 0; });
+test('tutorial section 9 needs the double jump', () => {
+  assert.ok(solveSection('tutorial', 9).solved);
+  const { solved } = solveSection('tutorial', 9, (g) => { g.player.airJumps = 0; g.player.airJumpsLeft = 0; });
   assert.ok(!solved, 'a single jump should not clear the wall');
 });
 
-test('level 1, section 2 needs the drone (freeze it or bounce off it)', () => {
-  assert.ok(solveSection('level1', 2).solved);
-  const { solved } = solveSection('level1', 2, (g) => {
+test('tutorial section 10 needs the drone (freeze it or bounce off it)', () => {
+  assert.ok(solveSection('tutorial', 10).solved);
+  const { solved } = solveSection('tutorial', 10, (g) => {
     for (const drone of enemiesOf(g, 'DragonflyDrone')) drone.alive = false;
   });
   assert.ok(!solved, 'the gap should be too wide without the drone');
