@@ -11,7 +11,7 @@ import { Fireball } from '../src/entities/fireball.js';
 const MOVES = [
   ['ArrowRight'], ['ArrowRight', 'Space'], [], ['Space'], ['ArrowLeft'], ['ArrowLeft', 'Space'],
   ['KeyE'], ['ArrowRight', 'KeyE'], ['ArrowRight', 'KeyW'], // Spells: fireball, slow time (held).
-  ['KeyF'], ['ArrowRight', 'KeyF'], ['ArrowRight', 'Space', 'KeyF'], // Ice blast (Oda only).
+  ['KeyF'], ['ArrowRight', 'KeyF'], ['ArrowRight', 'Space', 'KeyF'], // Ice ball (grown-up Elle only).
 ];
 
 // Game values that change while playing, besides the objects saved below.

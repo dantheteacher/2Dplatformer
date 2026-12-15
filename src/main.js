@@ -56,7 +56,7 @@ function frame(now) {
   if (menu) {
     menu.update(seconds);
     menu.draw(ctx);
-    music.setSong('forest');
+    music.setSong('menu');
     if (menu.choice) startLevel(menu.choice);
   } else {
     game.advance(seconds);
@@ -67,7 +67,7 @@ function frame(now) {
     music.setSong(game.zone);
     for (const event of game.events) music.sfx(event);
     game.events.length = 0;
-    if (game.exit === 'journey' || game.exit === 'bonus') startLevel(game.exit);
+    if (game.exit === 'level1' || game.exit === 'level2') startLevel(game.exit);
     else if (game.exit === 'menu') {
       game = null;
       menu = new Menu(input);

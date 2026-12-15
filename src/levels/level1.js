@@ -1,9 +1,12 @@
-// journey.js - the real level: Pim follows teacher Oda, who went to wake the
-// sun and forgot her lunch. Three zones, 450 columns in all:
+// level1.js - Level 1: The Walled City. Grown-up Elle crosses the desert to
+// reach the walled city, where the Dark King rules. Elemental magic is
+// against the law, so she travels by night, through the caves and over the
+// mountains. Four zones, 502 columns in all:
 //
-//   Dead Forest   columns   0-139   skeletons, zombies, pits and ledges
-//   Crystal Cave  columns 140-309   low ceilings, zombie tunnels, a timed gate
-//   Sky Bridge    columns 310-449   bridges over a bottomless drop, up to Oda
+//   Desert edge     columns   0-51    learn the double jump and the ice ball
+//   The Dunes       columns  52-191   sword soldiers, axe soldiers, pits, ledges
+//   Sandstone Caves columns 192-361   low ceilings, axe-soldier tunnels, a timed gate
+//   Mountain Pass   columns 362-501   bridges over a deep canyon, up to the city gate
 //
 // 20 embers are hidden along the way. The map symbols are explained at the
 // top of level.js. Rows are aligned to the bottom; the last rows are ground.
@@ -12,41 +15,78 @@ const GROUND = '#'.repeat(30); // Long enough for any section; trimmed to width.
 const ground = (width, rows = 3) => Array(rows).fill(GROUND.slice(0, width));
 const pillars = (text, rows) => Array(rows).fill(text);
 
-export const JOURNEY = {
-  name: 'The Journey',
-  goal: 'oda',
+export const LEVEL1 = {
+  name: 'Level 1: The Walled City',
+  goal: 'gate',
+  endStory: 'gate',
+  hero: 'elle',
   sections: [
-    // ---- Dead Forest ----------------------------------------------------
+    // ---- Desert edge: two new powers -----------------------------------
     {
-      zone: 'forest',
-      story: 'forest',
+      zone: 'dunes',
+      story: 'start',
+      label: '1. Too high? Press jump again in mid-air',
+      width: 24,
+      rows: [
+        '........................',
+        '..............######....',
+        '..............######....',
+        '..............######....',
+        '..............######....',
+        '..S...........######....',
+        ...ground(24),
+      ],
+    },
+    {
+      // Too wide even for a double jump: freeze the drone (F) and stand on it,
+      // or bounce off it.
+      zone: 'dunes',
+      story: 'ice',
+      label: '2. F: ice ball. Frozen enemies are safe to stand on',
+      width: 28,
+      rows: [
+        '............................',
+        '............................',
+        '.............f..............',
+        '............................',
+        '............................',
+        '.C..........................',
+        '######................######',
+        '######................######',
+        '######................######',
+      ],
+    },
+    // ---- The Dunes -----------------------------------------------------
+    {
+      zone: 'dunes',
+      story: 'dunes',
       width: 24,
       rows: [
         '...........e............',
         '..........###...........',
         '........................',
-        '..S.................k...',
+        '.C..................s...',
         ...ground(24),
       ],
     },
     {
-      zone: 'forest',
+      zone: 'dunes',
       width: 24,
       rows: [
         '........e..........e....',
-        '.C............z.........',
+        '.C............a.........',
         '#######...#########..###',
         '#######...#########..###',
         '#######...#########..###',
       ],
     },
     {
-      zone: 'forest',
+      zone: 'dunes',
       width: 26,
       rows: [
         '..........e...............',
         '.........====.............',
-        '..................k.......',
+        '..................s.......',
         '................######....',
         '....====........######....',
         '................######....',
@@ -55,7 +95,7 @@ export const JOURNEY = {
       ],
     },
     {
-      zone: 'forest',
+      zone: 'dunes',
       width: 22,
       rows: [
         '..........e...........',
@@ -72,27 +112,27 @@ export const JOURNEY = {
     },
     {
       // A gate that opens when every enemy here is defeated.
-      zone: 'forest',
+      zone: 'dunes',
       width: 24,
       rows: [
         '..........e.............',
         '........................',
-        '.C.....k.....h...k...G..',
+        '.C.....s.....h...s...G..',
         ...ground(24),
       ],
     },
     {
-      zone: 'forest',
+      zone: 'dunes',
       width: 20,
       rows: [
         '.........e..........',
         '....................',
-        '.C........z.........',
+        '.C........a.........',
         ...ground(20),
       ],
     },
 
-    // ---- Crystal Cave -----------------------------------------------------
+    // ---- Sandstone Caves --------------------------------------------------
     {
       zone: 'cave',
       story: 'cave',
@@ -106,14 +146,14 @@ export const JOURNEY = {
       ],
     },
     {
-      // A low tunnel: the zombies must be burned.
+      // A low tunnel: the axe soldiers must be burned.
       zone: 'cave',
       ceiling: 8,
       width: 26,
       rows: [
         ...pillars('......##############......', 7),
         '..........................',
-        '.C.....e.....z.....z......',
+        '.C.....e.....a.....a......',
         ...ground(26),
       ],
     },
@@ -150,7 +190,7 @@ export const JOURNEY = {
       ceiling: 8,
       width: 24,
       rows: [
-        '..............k....e....',
+        '..............s....e....',
         ...pillars('............############', 5),
         '.C..........############',
         ...ground(24),
@@ -166,14 +206,14 @@ export const JOURNEY = {
       rows: [
         '........e...............',
         '........................',
-        '.C......b......k........',
+        '.C......f......s........',
         '####.........###########',
         '####.........###########',
         '####.........###########',
       ],
     },
     {
-      // Stairs up and out of the cave, towards the sky.
+      // Stairs up and out of the cave, towards the mountains.
       zone: 'cave',
       ceiling: 8,
       width: 22,
@@ -187,11 +227,11 @@ export const JOURNEY = {
       ],
     },
 
-    // ---- Sky Bridge -----------------------------------------------------
-    // Stone pillars rise from far below; '=' planks bridge the gaps.
+    // ---- Mountain Pass --------------------------------------------------
+    // Rock pillars rise from a deep canyon; '=' rope bridges cross the gaps.
     {
-      zone: 'sky',
-      story: 'sky',
+      zone: 'mountain',
+      story: 'mountain',
       width: 24,
       rows: [
         '..........e.............',
@@ -202,24 +242,24 @@ export const JOURNEY = {
       ],
     },
     {
-      zone: 'sky',
+      zone: 'mountain',
       width: 24,
       rows: [
         '.........e..............',
         '........................',
-        '.C.........b............',
+        '.C.........f............',
         '##====.......====#######',
         ...pillars('##...............#######', 6),
       ],
     },
     {
-      zone: 'sky',
+      zone: 'mountain',
       width: 26,
       rows: [
         '............e.............',
         '..........................',
         '..........................',
-        '.C.....................k..',
+        '.C.....................s..',
         ...pillars('#####................#####', 7),
       ],
       platforms: [
@@ -228,19 +268,19 @@ export const JOURNEY = {
       ],
     },
     {
-      zone: 'sky',
+      zone: 'mountain',
       width: 22,
       rows: [
         '....e.................',
         '......................',
-        '.C.........z..........',
+        '.C.........a..........',
         '######==========######',
         ...pillars('######..........######', 6),
       ],
     },
     {
-      // The last lift, up to the summit.
-      zone: 'sky',
+      // The last lift, up to the top of the pass.
+      zone: 'mountain',
       width: 24,
       rows: [
         '..........e.....h.......',
@@ -253,9 +293,8 @@ export const JOURNEY = {
       ],
     },
     {
-      // The summit, where Oda waits for the sun.
-      zone: 'sky',
-      story: null,
+      // The top of the pass: the gate of the walled city.
+      zone: 'mountain',
       width: 20,
       rows: [
         '.....e..............',
@@ -267,24 +306,32 @@ export const JOURNEY = {
   ],
 };
 
-// What the characters say. The final beat plays when Pim reaches Oda.
-export const STORY = {
-  forest: [
-    { speaker: 'Pim', text: 'Teacher Oda left before dawn to wake the sun...' },
-    { speaker: 'Pim', text: '...and she forgot her lunch. Again. I had better catch up with her!' },
-    { speaker: 'Pim', text: 'I will collect any embers I find. Oda says they keep the lamps burning.' },
+// What the characters say. The last beat plays at the city gate.
+export const LEVEL1_STORY = {
+  start: [
+    { speaker: 'Elle', text: 'In this kingdom, elemental magic is against the law. The Dark King made it so.' },
+    { speaker: 'Elle', text: 'He hunts anyone born with fire or frost in their hands. People like me.' },
+    { speaker: 'Elle', text: 'But I am grown now, and I have practised in secret. I can even jump on the wind.' },
+    { speaker: 'Elle', text: 'To save the kingdom, I must reach the walled city, and face him.' },
+  ],
+  ice: [
+    { speaker: 'Elle', text: 'A gap too wide for any jump. Time for my newest trick.' },
+    { speaker: 'Elle', text: 'My ice ball (F) freezes things solid, and frozen things make good stepping stones.' },
+  ],
+  dunes: [
+    { speaker: 'Elle', text: 'The King\'s soldiers patrol the dunes at night. Sword soldiers fall to a good stomp.' },
+    { speaker: 'Elle', text: 'And I will gather every ember I find. Each one is a spark of the old magic.' },
   ],
   cave: [
-    { speaker: 'Note from Oda', text: 'Pim, if you followed me: the crystals hum when time slows down.' },
-    { speaker: 'Note from Oda', text: 'Mind the zombies. They hate fire. P.S. Did I leave my lunch?' },
+    { speaker: 'Carved on the wall', text: 'Here hid the last of the mages, when the Dark King took the throne.' },
+    { speaker: 'Carved on the wall', text: 'Steel cannot stop fire. Time bends for those who hold it still.' },
   ],
-  sky: [
-    { speaker: 'Pim', text: 'The Sky Bridge! I can see a lantern swinging at the very top.' },
-    { speaker: 'Oda', text: '(far away) Pim? Is that... my lunch I smell?' },
+  mountain: [
+    { speaker: 'Elle', text: 'The mountain pass. Beyond it, the walls of the city.' },
+    { speaker: 'Elle', text: 'Dragonfly drones! His clockwork spies. They must not see me.' },
   ],
-  oda: [
-    { speaker: 'Oda', text: 'Pim! You climbed all this way, past the forest and the cave?' },
-    { speaker: 'Pim', text: 'You forgot your lunch. Again.' },
-    { speaker: 'Oda', text: 'Ha! Then sit with me. We will eat, and wake the sun together.' },
+  gate: [
+    { speaker: 'Elle', text: 'The walled city. Somewhere inside, the Dark King sits on a stolen throne.' },
+    { speaker: 'Elle', text: 'They say magic is a crime. Then I will be the crime that ends his reign.' },
   ],
 };

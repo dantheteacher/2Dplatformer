@@ -1,34 +1,37 @@
-// lich.js - the Lich, the boss guarding the cabin at the end of the bonus
-// level, and the dark orbs it throws.
+// darkKing.js - the Dark King, a hooded figure of shadow who rules the
+// kingdom and has outlawed elemental magic. He is the boss of level 2. Also
+// the shadow orbs he throws.
 //
 // How the fight works:
-//   - The Lich floats just above the floor and wakes when Oda enters its hall.
-//   - Every few seconds it vanishes and reappears somewhere else in the hall
-//     (its "anchors", set by the level). It never reappears right on top of you.
-//   - In between, it throws dark orbs at you. An orb hurts like an enemy.
-//   - A fireball takes 1 health. Stomping it does nothing, unless it is frozen:
-//     an ice blast traps it for 2 seconds, and a stomp then breaks the ice for
-//     4 health. After breaking free it can't be frozen again for a moment.
-//   - At half health it gets angry: it summons its two skeleton guards, and
-//     throws three orbs at a time, more often.
-//   - When it is defeated its guards crumble too, and the lava geyser to the cabin
-//     dies down (the geysers are in its section, see level.js).
+//   - The Dark King floats just above the floor and wakes when Elle enters
+//     his throne hall.
+//   - Every few seconds he vanishes and reappears somewhere else in the hall
+//     (his "anchors", set by the level). He never reappears right on top of you.
+//   - In between, he throws shadow orbs at you. An orb hurts like an enemy.
+//   - A fireball takes 1 health. Stomping him does nothing, unless he is
+//     frozen: an ice ball traps him for 2 seconds, and a stomp then breaks the
+//     ice for 4 health. After breaking free he can't be frozen again for a moment.
+//     That is the "culmination of her powers": fire, ice and her jump together.
+//   - At half health he gets angry: he summons his two sword-soldier guards,
+//     and throws three orbs at a time, more often.
+//   - When he is defeated his guards fall too, and the fire geyser blocking
+//     the way out dies down (the geysers are in his section, see level.js).
 
 import { CONFIG } from '../config.js';
 import { Enemy, drawIceBlock } from './enemies.js';
 import { lerp } from '../physics.js';
 import { drawSprite } from '../sprites.js';
 
-const L = CONFIG.lich;
+const L = CONFIG.darkKing;
 const ICE = CONFIG.spells.ice;
 
-export class Lich extends Enemy {
+export class DarkKing extends Enemy {
   constructor(point, strength) {
     super(point, { width: 16, height: 24 }, strength);
     this.baseHealth = L.health;
     this.isBoss = true;
-    this.anchors = [point.x]; // Where it can appear: x positions, set by the level.
-    this.minions = []; // Skeletons it summons at half health.
+    this.anchors = [point.x]; // Where he can appear: x positions, set by the level.
+    this.minions = []; // Guards he summons at half health.
     this.reset();
   }
 
@@ -48,7 +51,7 @@ export class Lich extends Enemy {
     this.events = []; // Sounds for game.js to play, such as 'teleport'.
   }
 
-  /** It can only be hit (or hurt you) while mostly visible. */
+  /** He can only be hit (or hurt you) while mostly visible. */
   get active() {
     return this.alive && this.fade > 0.5;
   }
@@ -57,7 +60,7 @@ export class Lich extends Enemy {
     return this.alive || this.squishTimer > 0;
   }
 
-  /** Only a frozen Lich can be stomped. */
+  /** Only a frozen Dark King can be stomped. */
   get stompable() {
     return this.frozen;
   }
@@ -159,7 +162,7 @@ export class Lich extends Enemy {
     this.iceImmune = ICE.bossFreezeTime + ICE.bossImmuneTime;
   }
 
-  /** Its guards crumble with it. */
+  /** His guards fall with him. */
   defeat() {
     super.defeat();
     this.squishTimer = 1.2; // A longer fade-out than other enemies.
@@ -174,21 +177,21 @@ export class Lich extends Enemy {
     const { x, y } = this.drawPosition(view, blend);
     const flip = this.facing < 0;
     if (!this.alive) {
-      // Dissolves upwards into green sparks.
+      // Dissolves upwards into smoke.
       const t = this.squishTimer / 1.2;
       ctx.globalAlpha = Math.max(0, t);
-      drawSprite(ctx, 'lich', x, y - (1 - t) * 16, flip);
+      drawSprite(ctx, 'darkKing', x, y - (1 - t) * 16, flip);
       ctx.globalAlpha = 1;
       return;
     }
-    // A sickly glow around it.
+    // A dark purple glow around him.
     const glow = ctx.createRadialGradient(x + 8, y + 12, 2, x + 8, y + 12, 26);
-    glow.addColorStop(0, `rgba(125, 255, 154, ${0.25 * this.fade})`);
-    glow.addColorStop(1, 'rgba(125, 255, 154, 0)');
+    glow.addColorStop(0, `rgba(170, 60, 255, ${0.3 * this.fade})`);
+    glow.addColorStop(1, 'rgba(170, 60, 255, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(x - 18, y - 14, 52, 52);
     ctx.globalAlpha = Math.max(0, this.fade);
-    const frame = this.shootTimer < 0.3 ? 'lichCast' : 'lich';
+    const frame = this.shootTimer < 0.3 ? 'darkKingCast' : 'darkKing';
     drawSprite(ctx, frame, x, y, flip);
     ctx.globalAlpha = 1;
     if (this.flashTimer > 0) {
@@ -199,7 +202,7 @@ export class Lich extends Enemy {
   }
 }
 
-/** A dark orb thrown by the Lich. It flies straight and hurts on touch. */
+/** A shadow orb thrown by the Dark King. It flies straight and hurts on touch. */
 export class Orb {
   constructor(x, y, angle) {
     this.width = 6;
@@ -229,11 +232,11 @@ export class Orb {
     const x = Math.round(lerp(this.prevX, this.x, blend)) - view.x;
     const y = Math.round(lerp(this.prevY, this.y, blend)) - view.y;
     const pulse = Math.floor(this.time * 10) % 2;
-    ctx.fillStyle = 'rgba(125, 255, 154, 0.3)';
+    ctx.fillStyle = 'rgba(190, 70, 255, 0.35)';
     ctx.fillRect(x - 2 - pulse, y - 2 - pulse, 10 + pulse * 2, 10 + pulse * 2);
-    ctx.fillStyle = '#3a1f5c';
+    ctx.fillStyle = '#1c0a24';
     ctx.fillRect(x, y, 6, 6);
-    ctx.fillStyle = '#7dff9a';
+    ctx.fillStyle = '#e070ff';
     ctx.fillRect(x + 2, y + 2, 2, 2);
   }
 }

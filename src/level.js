@@ -1,46 +1,47 @@
 // level.js - the map, written as text so it is easy to read and edit.
 //
 //   #  solid ground          S  start
-//   =  ledge (solid only     C  checkpoint
-//      from above)           F  finish
-//   .  air                   k  skeleton
-//   G  gate: a wall from     h  flying pig that hops
-//      here up to the sky,   b  flying pig that floats up and down
-//      that opens once every z  zombie
+//   =  ledge (solid only     C  checkpoint (a lantern)
+//      from above)           F  finish (what stands there: see `goal`)
+//   .  air                   s  sword soldier
+//   G  gate: a wall from     h  dragonfly drone that hops
+//      here up to the sky,   f  dragonfly drone that hovers up and down
+//      that opens once every a  axe soldier
 //      enemy in its section is defeated
 //   T  timed gate: like G, but opens for a moment when you step on
 //   P  the pressure plate in the same section
+//   e  ember to collect
 //
 // The level is a list of sections placed side by side. Each section's rows are
 // aligned to the BOTTOM of the level, and short rows are filled with air.
 // Heights ("up") count from the bottom row, which is 0.
-//   e  ember to collect
 //
-// Bonus level only:
-//   w  wraith                 ~  lava (costs a heart, like a pit)
-//   L  the Lich (boss)        m  a skeleton guard the Lich summons later
-//   {  lava geyser that erupts behind you when the Lich wakes up
-//   }  lava geyser that blocks the way out until the Lich is beaten
+// Level 2 only:
+//   w  shade                  ~  fire pit (costs a heart, like a pit)
+//   K  the Dark King (boss)   g  a sword-soldier guard the Dark King summons later
+//   {  fire geyser that erupts behind you when the Dark King wakes up
+//   }  fire geyser that blocks the way out until the Dark King is beaten
 //   (Both fill their column up to the ceiling, like gates, and hurt to touch.)
 //
 // A section can also have:
 //   platforms  moving platforms (see MovingPlatform)
 //   ceiling    fill this many rows at the top with rock (for caves)
-//   zone       'forest', 'cave' or 'sky': which art to use
+//   zone       which art and music to use: 'village', 'dunes', 'cave',
+//              'mountain', 'city' or 'palace'
 //   story      a story beat to play when the player enters the section
-//   lichAnchors  the columns the Lich can teleport between
+//   kingAnchors  the columns the Dark King can teleport between
 //
-// A level can set `strength` (2 in the bonus level) to multiply every enemy's
-// health.
+// A level can set `strength` (2 in level 2) to multiply every enemy's health,
+// and `goal`: 'house' (Elle's home) or 'gate' (a great city gate).
 //
 // The levels themselves are in the levels/ folder.
 
 import { CONFIG } from './config.js';
 import { MovingPlatform } from './entities/platform.js';
-import { FlyingPig, Skeleton, Wraith, Zombie } from './entities/enemies.js';
-import { Lich } from './entities/lich.js';
+import { AxeSoldier, DragonflyDrone, Shade, SwordSoldier } from './entities/enemies.js';
+import { DarkKing } from './entities/darkKing.js';
 import {
-  drawBars, drawCabin, drawEmber, drawGeyser, drawGround, drawLamp, drawLava, drawLedge, drawOda,
+  drawBars, drawCityGate, drawEmber, drawGeyser, drawGround, drawHouse, drawLamp, drawLava, drawLedge,
 } from './sprites.js';
 
 const TILE = CONFIG.tile;
@@ -77,17 +78,17 @@ class Level {
     this.switches = []; // One per section with a plate: { plates, timer }
     this.timedGates = new Map(); // column -> its switch
     this.geysers = new Map(); // column -> { local, entry }: see isGeyserActive
-    this.zones = Array(columns).fill('forest'); // Which art each column uses.
+    this.zones = Array(columns).fill('village'); // Which art each column uses.
     this.embers = []; // { x, y, taken }
     this.storyTriggers = []; // { x, id }: play story `id` when the player passes x.
-    this.goalType = 'cabin';
+    this.goalType = 'house';
     this.strength = 1; // Multiplies every enemy's health.
-    this.time = 0; // For animating lava.
+    this.time = 0; // For animating fire pits.
   }
 
   addSection(section, offset) {
     const firstRow = ROWS - section.rows.length;
-    for (let c = 0; c < section.width; c++) this.zones[offset + c] = section.zone ?? 'forest';
+    for (let c = 0; c < section.width; c++) this.zones[offset + c] = section.zone ?? 'village';
     // A cave ceiling: solid rock across the top rows.
     for (let row = 0; row < (section.ceiling ?? 0); row++) {
       for (let c = 0; c < section.width; c++) this.grid[row][offset + c] = '#';
@@ -103,12 +104,12 @@ class Level {
         this.addSymbol(symbol, offset + column, firstRow + index, local);
       });
     });
-    // The Lich gets its guards and the places it can teleport to.
-    const lich = local.enemies.find((enemy) => enemy.isBoss);
-    if (lich) {
-      lich.minions = local.minions;
-      lich.anchors = (section.lichAnchors ?? []).map((c) => (offset + c + 0.5) * TILE);
-      if (!lich.anchors.includes(lich.spawn.x)) lich.anchors.push(lich.spawn.x);
+    // The Dark King gets his guards and the places he can teleport to.
+    const king = local.enemies.find((enemy) => enemy.isBoss);
+    if (king) {
+      king.minions = local.minions;
+      king.anchors = (section.kingAnchors ?? []).map((c) => (offset + c + 0.5) * TILE);
+      if (!king.anchors.includes(king.spawn.x)) king.anchors.push(king.spawn.x);
     }
     this.enemies.push(...local.enemies);
     if (local.switch.plates.length > 0) this.switches.push(local.switch);
@@ -152,15 +153,15 @@ class Level {
       case 'P': local.switch.plates.push({ column, row }); break;
       case 'e': this.embers.push({ x: point.x, y: point.y - TILE / 2, taken: false }); break;
       case '~': this.grid[row][column] = '~'; break;
-      case 'k': local.enemies.push(new Skeleton(point, this.strength)); break;
-      case 'h': local.enemies.push(new FlyingPig(point, 'hopper', this.strength)); break;
-      case 'b': local.enemies.push(new FlyingPig(point, 'bobber', this.strength)); break;
-      case 'z': local.enemies.push(new Zombie(point, this.strength)); break;
-      case 'w': local.enemies.push(new Wraith(point, this.strength)); break;
-      case 'L': local.enemies.push(new Lich(point, this.strength)); break;
-      case 'm': {
-        const guard = new Skeleton(point, this.strength);
-        guard.startsDormant = true; // Hidden until the Lich summons it.
+      case 's': local.enemies.push(new SwordSoldier(point, this.strength)); break;
+      case 'h': local.enemies.push(new DragonflyDrone(point, 'hopper', this.strength)); break;
+      case 'f': local.enemies.push(new DragonflyDrone(point, 'hover', this.strength)); break;
+      case 'a': local.enemies.push(new AxeSoldier(point, this.strength)); break;
+      case 'w': local.enemies.push(new Shade(point, this.strength)); break;
+      case 'K': local.enemies.push(new DarkKing(point, this.strength)); break;
+      case 'g': {
+        const guard = new SwordSoldier(point, this.strength);
+        guard.startsDormant = true; // Hidden until the Dark King summons it.
         local.enemies.push(guard);
         local.minions.push(guard);
         break;
@@ -183,8 +184,8 @@ class Level {
   }
 
   /**
-   * Geysers belong to the Lich in their section. The exit geyser erupts for
-   * as long as the Lich lives; the entry one only once it has woken up, so
+   * Geysers belong to the Dark King in their section. The exit geyser erupts
+   * for as long as he lives; the entry one only once he has woken up, so
    * you can walk in, but not back out, until the fight is over.
    */
   isGeyserActive(column) {
@@ -272,15 +273,15 @@ class Level {
       }
     }
 
-    // Lamps at checkpoints light up once reached.
+    // Lanterns at checkpoints light up once reached: Elle lights them with fire.
     for (const point of this.checkpoints) {
       const lit = point.x <= activeCheckpoint.x;
       drawLamp(ctx, point.x - view.x, point.y - view.y, lit);
     }
-    if (this.goalType === 'cabin') {
-      drawCabin(ctx, this.goal.x - view.x, this.goal.y - view.y, time, reachedGoal);
+    if (this.goalType === 'house') {
+      drawHouse(ctx, this.goal.x - view.x, this.goal.y - view.y, time, reachedGoal);
     } else {
-      drawOda(ctx, this.goal.x - view.x, this.goal.y - view.y, time);
+      drawCityGate(ctx, this.goal.x - view.x, this.goal.y - view.y, time, reachedGoal);
     }
 
     // Embers bob gently up and down.
@@ -295,7 +296,7 @@ class Level {
     const tile = this.grid[row][column];
     if (tile === 'G' || tile === 'T') {
       if (!this.isSolid(column, row)) return; // Open: draw nothing.
-      if (tile === 'G') drawBars(ctx, x, y, '#8a4a36', '#c86a4a'); // Rusty iron
+      if (tile === 'G') drawBars(ctx, x, y, '#4a3a30', '#8a7460'); // Dark iron
       else drawBars(ctx, x, y, '#2f7f7a', '#8fe8df'); // Magic teal
       return;
     }

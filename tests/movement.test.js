@@ -13,7 +13,7 @@ const TILE = CONFIG.tile;
 
 function newGame() {
   const input = new Input();
-  return { input, game: new Game(input) };
+  return { input, game: new Game(input, { story: false }) };
 }
 
 function run(game, seconds, eachStep = () => {}) {
@@ -213,11 +213,11 @@ function noSlowMotion(game) {
   game.canSlow = () => false;
 }
 
-test('touching a skeleton from the side costs a heart and knocks you back', () => {
+test('touching a sword soldier from the side costs a heart and knocks you back', () => {
   const { game, input } = newGame();
-  const skeleton = game.enemies.find((e) => e.constructor.name === 'Skeleton');
+  const soldier = game.enemies.find((e) => e.constructor.name === 'SwordSoldier');
   game.safeTimer = 0;
-  game.player.placeAt({ x: skeleton.x - 20, y: skeleton.y + skeleton.height });
+  game.player.placeAt({ x: soldier.x - 20, y: soldier.y + soldier.height });
   input.press('ArrowRight');
   let knockedBack = false;
   run(game, 0.5, () => { knockedBack ||= game.player.vx < 0; });
@@ -237,28 +237,28 @@ test('losing every heart restarts the level from the start, with full hearts', (
   assert.equal(game.player.x + game.player.width / 2, game.level.start.x);
 });
 
-test('stomping a skeleton defeats it and bounces you up', () => {
+test('stomping a sword soldier defeats it and bounces you up', () => {
   const { game } = newGame();
-  const skeleton = game.enemies.find((e) => e.constructor.name === 'Skeleton');
-  game.player.placeAt({ x: skeleton.x + skeleton.width / 2, y: skeleton.y - 20 });
+  const soldier = game.enemies.find((e) => e.constructor.name === 'SwordSoldier');
+  game.player.placeAt({ x: soldier.x + soldier.width / 2, y: soldier.y - 20 });
   game.player.vy = 100;
   run(game, 0.15);
-  assert.equal(skeleton.alive, false);
+  assert.equal(soldier.alive, false);
   assert.ok(game.player.vy < 0, 'should bounce');
   assert.equal(game.hits, 0);
 });
 
-test('a flying pig loses its wings on the first stomp and falls on the second', () => {
+test('a dragonfly drone loses its wings on the first stomp and falls on the second', () => {
   const { game } = newGame();
-  const pig = game.enemies.find((e) => e.constructor.name === 'FlyingPig');
-  pig.stomp();
-  assert.equal(pig.winged, false);
-  assert.equal(pig.alive, true);
-  pig.stomp();
-  assert.equal(pig.alive, false);
+  const drone = game.enemies.find((e) => e.constructor.name === 'DragonflyDrone');
+  drone.stomp();
+  assert.equal(drone.winged, false);
+  assert.equal(drone.alive, true);
+  drone.stomp();
+  assert.equal(drone.alive, false);
 });
 
-test('the skeleton gate opens only when both skeletons are defeated', () => {
+test('the soldier gate opens only when both soldiers are defeated', () => {
   const { game } = newGame();
   const [column, guards] = [...game.level.gates][0];
   const row = 15;
@@ -279,14 +279,14 @@ test('no shortcut: the ledge wall cannot be passed without the ledges', () => {
   assert.ok(!solved && furthest < wall, `got to column ${furthest.toFixed(0)}`);
 });
 
-test('no shortcut: the skeleton gate cannot be passed without defeating them', () => {
+test('no shortcut: the soldier gate cannot be passed without defeating them', () => {
   const { solved, furthest } = solve(15000, noStomping);
   const { game } = newGame();
   const gate = [...game.level.gates.keys()][0];
   assert.ok(!solved && furthest < gate, `got to column ${furthest.toFixed(0)}`);
 });
 
-test('no shortcut: the pig pit cannot be crossed without bouncing on pigs', () => {
+test('no shortcut: the drone pit cannot be crossed without bouncing on a drone', () => {
   const openGateThenNoStomping = (game) => {
     for (const guard of [...game.level.gates.values()][0]) guard.alive = false;
     noStomping(game);
@@ -310,7 +310,7 @@ test('no shortcut: the tall block in section 1 cannot be jumped from the floor',
   assert.ok(!solved && furthest < 24, `got to column ${furthest.toFixed(0)}`);
 });
 
-// --- Milestone 2: spells and zombies ----------------------------------------
+// --- Milestone 2: spells and axe soldiers ----------------------------------------
 
 /** A game with the player standing at the start of a section. */
 function atSection(number) {
@@ -322,36 +322,36 @@ function atSection(number) {
   return { game, input };
 }
 
-test('a fireball defeats a skeleton in one hit', () => {
+test('a fireball defeats a sword soldier in one hit', () => {
   const { game, input } = atSection(6);
-  const skeleton = game.level.gates.values().next().value[0];
-  game.player.placeAt({ x: skeleton.x - 60, y: skeleton.y + skeleton.height });
+  const soldier = game.level.gates.values().next().value[0];
+  game.player.placeAt({ x: soldier.x - 60, y: soldier.y + soldier.height });
   game.player.facing = 1;
   input.press('KeyE');
   run(game, 0.4);
-  assert.equal(skeleton.alive, false);
+  assert.equal(soldier.alive, false);
   assert.ok(game.fireballs.every((f) => !f.burning), 'the fireball goes out on a hit');
 });
 
-test('a zombie takes two fireballs, and blocks the way until then', () => {
+test('an axe soldier takes two fireballs, and blocks the way until then', () => {
   const { game, input } = atSection(8);
-  const zombie = game.enemies.find((e) => e.constructor.name === 'Zombie');
+  const axeSoldier = game.enemies.find((e) => e.constructor.name === 'AxeSoldier');
   input.press('ArrowRight');
   run(game, 3);
-  assert.ok(game.player.x + game.player.width <= zombie.x + 1, 'should not pass the zombie');
+  assert.ok(game.player.x + game.player.width <= axeSoldier.x + 1, 'should not pass the axe soldier');
   input.releaseAll();
   game.player.facing = 1;
-  game.player.placeAt({ x: zombie.x - 70, y: zombie.y + zombie.height });
+  game.player.placeAt({ x: axeSoldier.x - 70, y: axeSoldier.y + axeSoldier.height });
   game.safeTimer = 10;
   input.press('KeyE');
   run(game, 0.4); // Longer than the fireball cooldown.
-  assert.equal(zombie.alive, true);
-  assert.equal(zombie.health, 1);
+  assert.equal(axeSoldier.alive, true);
+  assert.equal(axeSoldier.health, 1);
   input.release('KeyE');
   game.step(STEP);
   input.press('KeyE');
   run(game, 0.3);
-  assert.equal(zombie.alive, false);
+  assert.equal(axeSoldier.alive, false);
 });
 
 test('slow motion slows the world but not the player', () => {
@@ -379,7 +379,7 @@ test('slow motion slows the world but not the player', () => {
   assert.equal(game.timeScale, 1, 'it needs to refill a little first');
 });
 
-test('no shortcut: the zombie tunnel cannot be passed without fireballs', () => {
+test('no shortcut: the axe-soldier tunnel cannot be passed without fireballs', () => {
   const { solved, furthest } = solve(15000, noFireballs);
   const { game } = newGame();
   const tunnelEnd = sectionStart(game, '8.') + 28;
@@ -392,7 +392,7 @@ test('no shortcut: the timed gate cannot be reached without slow motion', () => 
   assert.ok(!solved && furthest < gate, `got to column ${furthest.toFixed(0)}`);
 });
 
-test('reaching the cabin door ends the level with Pim hopping for joy', () => {
+test('reaching the door of home ends the tutorial with Elle hopping for joy', () => {
   const { game, input } = newGame();
   const door = game.level.goal;
   game.player.placeAt({ x: door.x - 40, y: door.y });
@@ -404,31 +404,31 @@ test('reaching the cabin door ends the level with Pim hopping for joy', () => {
   let hopped = false;
   run(game, 1, () => { hopped ||= game.player.vy < 0; });
   assert.ok(hopped);
-  assert.equal(game.player.x + game.player.width / 2, door.x, 'keys no longer move Pim');
+  assert.equal(game.player.x + game.player.width / 2, door.x, 'keys no longer move Elle');
 });
 
-// --- Milestone 3: the journey, embers and story ------------------------------
+// --- Level 1: the walled city, embers and story ------------------------------
 
-function newJourney(story = true) {
+function newLevel1(story = true) {
   const input = new Input();
-  return { input, game: new Game(input, { level: 'journey', story }) };
+  return { input, game: new Game(input, { level: 'level1', story }) };
 }
 
-test('the journey can be finished from start to Oda', () => {
-  const { solved, furthest } = solve(150000, () => {}, { level: 'journey' });
+test('level 1 can be finished from start to the city gate', () => {
+  const { solved, furthest } = solve(150000, () => {}, { level: 'level1' });
   assert.ok(solved, `the solver got stuck near column ${furthest.toFixed(0)}`);
 });
 
-test('the journey has three zones and 20 embers', () => {
-  const { level } = newJourney().game;
-  assert.equal(level.columns, 450);
-  assert.deepEqual([0, 139, 140, 309, 310, 449].map((c) => level.zones[c]),
-    ['forest', 'forest', 'cave', 'cave', 'sky', 'sky']);
+test('level 1 crosses the dunes, the caves and the mountains, with 20 embers', () => {
+  const { level } = newLevel1().game;
+  assert.equal(level.columns, 502);
+  assert.deepEqual([0, 191, 192, 361, 362, 501].map((c) => level.zones[c]),
+    ['dunes', 'dunes', 'cave', 'cave', 'mountain', 'mountain']);
   assert.equal(level.embers.length, 20);
 });
 
 test('every ember is in open air, low enough to reach from something to stand on', () => {
-  const { level } = newJourney().game;
+  const { level } = newLevel1().game;
   const standable = (column, row) => level.isSolid(column, row) || level.isLedge(column, row);
   for (const ember of level.embers) {
     const column = Math.floor(ember.x / TILE);
@@ -441,8 +441,8 @@ test('every ember is in open air, low enough to reach from something to stand on
         if (standable(c, r) && !level.isSolid(c, r - 1)) reachable = true;
       }
     }
-    // Or a flying pig to bounce off floats close underneath.
-    reachable ||= level.enemies.some((e) => e.constructor.name === 'FlyingPig'
+    // Or a drone to bounce off floats close underneath.
+    reachable ||= level.enemies.some((e) => e.constructor.name === 'DragonflyDrone'
       && Math.abs(e.x - ember.x) < 3 * TILE && e.y > ember.y && e.y - ember.y <= 5 * TILE);
     // Or a moving platform passes close underneath.
     reachable ||= level.platforms.some((p) => [p.from, p.to].some((end) => (
@@ -452,7 +452,7 @@ test('every ember is in open air, low enough to reach from something to stand on
 });
 
 test('touching an ember collects it, and it stays collected after a respawn', () => {
-  const { game } = newJourney(false);
+  const { game } = newLevel1(false);
   const ember = game.level.embers[0];
   game.player.placeAt({ x: ember.x, y: ember.y + 8 }); // Feet on the block below it.
   game.step(STEP);
@@ -464,13 +464,13 @@ test('touching an ember collects it, and it stays collected after a respawn', ()
 });
 
 test('dialogue freezes the world until the player reads through it', () => {
-  const { game, input } = newJourney();
+  const { game, input } = newLevel1();
   game.step(STEP);
   assert.ok(game.dialogue, 'the first story beat opens at the start');
   const { x } = game.player;
   input.press('ArrowRight');
   run(game, 1);
-  assert.equal(game.player.x, x, 'Pim waits while the dialogue is open');
+  assert.equal(game.player.x, x, 'Elle waits while the dialogue is open');
   for (let i = 0; i < 20 && game.dialogue; i++) {
     input.press('Enter');
     game.step(STEP);
@@ -481,16 +481,15 @@ test('dialogue freezes the world until the player reads through it', () => {
   assert.ok(game.player.x > x, 'and moves again afterwards');
 });
 
-test('reaching Oda plays the last story beat, then the sun rises', () => {
-  const { game, input } = newJourney();
-  game.storyPlayed.add('forest');
-  game.storyPlayed.add('sky');
+test('reaching the city gate plays the last story beat, then the sun rises', () => {
+  const { game, input } = newLevel1();
+  game.storyPlayed.add('mountain');
   const goal = game.level.goal;
   game.checkpoint = game.level.checkpoints.at(-1);
   game.respawn();
   input.press('ArrowRight');
   run(game, 2);
-  assert.ok(game.dialogue, 'Oda speaks');
+  assert.ok(game.dialogue, 'Elle speaks at the gate');
   input.releaseAll();
   for (let i = 0; i < 20 && game.dialogue; i++) {
     input.press('Enter');
@@ -498,12 +497,12 @@ test('reaching Oda plays the last story beat, then the sun rises', () => {
     input.release('Enter');
   }
   assert.equal(game.state, 'finished');
-  assert.ok(game.player.x < goal.x, 'Pim stops beside Oda');
+  assert.equal(game.player.x + game.player.width / 2, goal.x, 'Elle stops at the gate');
   run(game, 4.1);
   assert.equal(game.sunrise, 1);
 });
 
-test('finishing the tutorial and pressing Enter moves on to the journey', () => {
+test('finishing the tutorial and pressing Enter moves on to level 1', () => {
   const { game, input } = newGame();
   const door = game.level.goal;
   game.player.placeAt({ x: door.x - 20, y: door.y });
@@ -517,7 +516,7 @@ test('finishing the tutorial and pressing Enter moves on to the journey', () => 
   run(game, 1.5);
   input.press('Enter');
   game.step(STEP);
-  assert.equal(game.exit, 'journey');
+  assert.equal(game.exit, 'level1');
 });
 
 test('a fireball flies at most its range, then fizzles out', () => {
@@ -535,7 +534,7 @@ test('a fireball flies at most its range, then fizzles out', () => {
 });
 
 test('the game reports jumps, embers and lamps as events, for sounds', () => {
-  const { game, input } = newJourney(false);
+  const { game, input } = newLevel1(false);
   input.press('Space');
   game.step(STEP);
   assert.ok(game.events.includes('jump'));

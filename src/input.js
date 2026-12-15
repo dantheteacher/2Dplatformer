@@ -17,14 +17,14 @@ const KEY_TO_ACTION = {
   ArrowDown: 'down',
   KeyE: 'fireball',
   KeyW: 'slow', // Hold to slow time.
-  KeyF: 'ice', // Oda only (bonus level).
+  KeyF: 'ice', // Ice ball: grown-up Elle only (levels 1 and 2).
 };
 
 // Testing shortcuts. They only work when CONFIG.devShortcuts is true (the
 // developer build); the public release leaves it false.
 const DEV_KEYS = {
   Digit0: 'debug', // Live speed and timer numbers.
-  KeyB: 'bonus', // Menu: start the bonus level even while locked (for testing).
+  KeyB: 'level2', // Menu: start level 2 even while locked (for testing).
   // Jump straight to the start of section 1 to 9.
   Digit1: 'section1',
   Digit2: 'section2',
@@ -35,7 +35,7 @@ const DEV_KEYS = {
   Digit7: 'section7',
   Digit8: 'section8',
   Digit9: 'section9',
-  KeyL: 'section10', // In the bonus level: straight to the Lich's hall.
+  KeyK: 'boss', // In level 2: straight to the Dark King's throne hall.
 };
 
 function actionFor(code) {

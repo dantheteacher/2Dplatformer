@@ -5,8 +5,8 @@
 // One tile is 16 pixels.
 
 export const CONFIG = {
-  // Testing shortcuts: number keys and L jump to sections, B starts the bonus
-  // level from the menu even while locked, 0 shows debug numbers. True only
+  // Testing shortcuts: number keys and K jump to sections, B starts level 2
+  // from the menu even while locked, 0 shows debug numbers. True only
   // in the developer build (DevOption); false in the public release.
   devShortcuts: false,
 
@@ -46,10 +46,13 @@ export const CONFIG = {
     coyoteTime: 0.1, // You can still jump this long after leaving a ledge.
     jumpBuffer: 0.12, // A jump pressed this long before landing still counts.
 
+    // These first numbers are shared by young Elle (the tutorial) and grown-up
+    // Elle (levels 1 and 2). Grown-up Elle's own extras are under `elle` below.
+
     // Stomping
     stompBounce: 230, // Bounce speed after landing on an enemy...
     stompBounceHigh: 360, // ...or this, if jump is held at that moment.
-    cheerHop: 170, // How high Pim hops when celebrating at the cabin.
+    cheerHop: 170, // How high Elle hops when celebrating at the end of a level.
     safeTime: 1.5, // After returning to a checkpoint, enemies can't hurt you.
 
     // Getting hurt
@@ -68,58 +71,58 @@ export const CONFIG = {
       maxOnScreen: 2,
     },
     ice: {
-      // Oda's ice blast (bonus level): freezes an enemy into a block of ice.
+      // Elle's ice ball (levels 1 and 2): freezes an enemy into a block of ice.
       speed: 220,
       range: 140, // Pixels it can fly before it melts away.
       fizzleTime: 0.25,
       cooldown: 0.6,
       maxOnScreen: 1,
       freezeTime: 3.5, // Seconds a normal enemy stays frozen (safe to stand on).
-      bossFreezeTime: 2, // The Lich breaks free sooner...
+      bossFreezeTime: 2, // The Dark King breaks free sooner...
       bossImmuneTime: 2.5, // ...and can't be frozen again straight away.
     },
     slow: {
       // Works only while the key is held, using up a meter.
-      scale: 0.35, // The world runs at this share of normal speed. Pim does not.
+      scale: 0.35, // The world runs at this share of normal speed. Elle does not.
       meter: 3, // A full meter lasts this many seconds of holding.
       refill: 0.5, // Meter seconds regained per second while not holding.
       minToStart: 0.3, // An almost empty meter must refill this far first.
     },
   },
 
-  // Teacher Oda, the hero of the bonus level: taller than Pim, and can jump
-  // once more in mid-air.
-  oda: {
+  // Grown-up Elle, the hero of levels 1 and 2: taller than young Elle in the
+  // tutorial, and she can jump once more in mid-air (a double jump).
+  elle: {
     width: 10,
     height: 22,
     doubleJumpSpeed: 330, // Launch speed of the jump in mid-air.
   },
 
   enemies: {
-    walkSpeed: 30, // Skeletons and pigs that lost their wings.
+    walkSpeed: 30, // Sword soldiers, and drones that lost their wings.
     gravity: 1100,
     maxFallSpeed: 380,
-    hopSpeed: 260, // How hard a winged "hopper" pig jumps.
-    bobHeight: 20, // A "bobber" pig floats this far above and below its start.
+    hopSpeed: 260, // How hard a winged "hopper" drone jumps.
+    bobHeight: 20, // A "hover" drone floats this far above and below its start.
     bobPeriod: 2.4, // Seconds for one full float up and down.
     squishTime: 0.4, // How long a defeated enemy stays on screen.
-    zombieSpeed: 14,
-    zombieChaseSpeed: 30,
-    zombieSight: 120, // Zombies notice the player this close.
-    zombieHealth: 2, // Fireballs needed.
-    wraithSpeed: 34, // Wraiths drift towards you, straight through walls.
-    wraithSight: 170,
-    wraithLeash: 160, // ...but never drift more than this far from where they start.
+    axeSpeed: 14, // Axe soldiers march slowly in their heavy armour...
+    axeChaseSpeed: 30, // ...a little faster once they have seen you.
+    axeSight: 120, // Axe soldiers notice the player this close.
+    axeHealth: 2, // Fireballs needed.
+    shadeSpeed: 34, // Shades drift towards you, straight through walls.
+    shadeSight: 170,
+    shadeLeash: 160, // ...but never drift more than this far from where they start.
   },
 
-  // The Lich, the boss at the end of the bonus level.
-  lich: {
-    health: 9, // Doubled by the bonus level's strength, so 18.
+  // The Dark King, the boss of level 2.
+  darkKing: {
+    health: 9, // Doubled by level 2's strength, so 18.
     frozenStompDamage: 4, // Stomping it while frozen hurts it most.
     hover: 6, // Its feet float this far above the floor.
     teleportEvery: 4.5, // Seconds between teleports (3.5 when hurt).
     fadeTime: 0.4, // Vanishing and appearing each take this long.
-    shootEvery: 1.7, // Seconds between dark orbs (1.2 when hurt).
+    shootEvery: 1.7, // Seconds between shadow orbs (1.2 when hurt).
     orbSpeed: 95,
     orbLife: 5,
   },
@@ -129,7 +132,7 @@ export const CONFIG = {
   },
 
   music: {
-    bpm: 90,
+    bpm: 96,
     volume: 0.18, // 0 is silent, 1 is full volume.
     sfxVolume: 0.35, // Sound effects.
   },

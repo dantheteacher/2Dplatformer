@@ -37,12 +37,12 @@ export class MovingPlatform {
   draw(ctx, view, blend) {
     const x = Math.round(lerp(this.prevX, this.x, blend)) - view.x;
     const y = Math.round(lerp(this.prevY, this.y, blend)) - view.y;
-    // A floating stone slab with glowing runes.
-    ctx.fillStyle = '#4a5578';
+    // A floating sandstone slab with glowing runes.
+    ctx.fillStyle = '#9a6c3c';
     ctx.fillRect(x, y, this.width, this.height);
-    ctx.fillStyle = '#6b78a3';
+    ctx.fillStyle = '#cbae82';
     ctx.fillRect(x, y, this.width, 2);
-    ctx.fillStyle = '#323a57';
+    ctx.fillStyle = '#5a3a1e';
     ctx.fillRect(x, y + this.height - 2, this.width, 2);
     ctx.fillStyle = '#8fe8df';
     for (let rx = 6; rx < this.width - 4; rx += 12) {

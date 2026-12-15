@@ -37,28 +37,28 @@ export class Dialogue {
 
   draw(ctx) {
     const boxY = SCREEN_H - 74;
-    ctx.fillStyle = 'rgba(11, 10, 24, 0.88)';
+    ctx.fillStyle = 'rgba(45, 26, 12, 0.92)';
     ctx.fillRect(12, boxY, SCREEN_W - 24, 62);
-    ctx.fillStyle = '#6a62a8';
+    ctx.fillStyle = '#ba9261';
     ctx.fillRect(12, boxY, SCREEN_W - 24, 1); // A thin border
     ctx.fillRect(12, boxY + 61, SCREEN_W - 24, 1);
 
     ctx.font = '10px monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = '#f2c14e';
+    ctx.fillStyle = '#cbae82';
     ctx.fillText(this.line.speaker, 22, boxY + 8);
 
     // Word-wrap the visible part of the line to fit the box.
     const visible = this.line.text.slice(0, Math.floor(this.shown));
-    ctx.fillStyle = '#e8e4ff';
+    ctx.fillStyle = '#f2e6cc';
     wrap(ctx, visible, SCREEN_W - 48).forEach((row, i) => {
       ctx.fillText(row, 22, boxY + 24 + i * 12);
     });
 
     // A blinking arrow once the line is complete.
     if (this.shown >= this.line.text.length && Math.floor(performanceNow() * 2) % 2 === 0) {
-      ctx.fillStyle = '#f2c14e';
+      ctx.fillStyle = '#cbae82';
       ctx.fillText('>', SCREEN_W - 30, boxY + 46);
     }
   }

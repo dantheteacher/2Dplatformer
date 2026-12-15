@@ -1,16 +1,20 @@
 // music.js - background music and sound effects, played live with the Web
-// Audio API.
+// Audio API, in the style of an old 8-bit game console.
 //
 // There are no sound files. Each note is a tiny synthesizer: an oscillator
 // (the tone) going through a gain node (the volume), whose volume we shape so
-// the note fades in and out instead of clicking.
+// the note fades in and out instead of clicking. Old consoles had "pulse"
+// waves (a square wave that is on for only part of each cycle), a triangle
+// wave for the bass, and a noise channel for drums, so we copy that.
 //
-// Each zone has its own 8-bar song at 90 beats per minute, with a bass line,
-// an arpeggio (chord notes played one by one) and a melody:
-//   forest  A minor, a little spooky
-//   cave    D minor, slow and sparse, with an echo
-//   sky     C major, bright and hopeful
-//   castle  E minor with a sharp D#, a driving bass for the Lich's castle
+// Each zone has its own 8-bar dark fantasy song at 96 beats per minute, with
+// a bass line, an arpeggio (chord notes played one by one), a melody and drums:
+//   village   E minor, quiet and wistful (the tutorial)
+//   dunes     D minor with a desert flavour (also the title screen)
+//   cave      D minor, slow and sparse, with an echo
+//   mountain  E minor, marching and heroic
+//   city      C minor, tense: sneaking past the soldiers
+//   palace    E minor, a driving bass for the Dark King's palace
 // Songs change at the start of the next bar, so the beat never stumbles.
 //
 // Browsers only allow sound after the player clicks or presses a key, so
@@ -22,28 +26,53 @@ const M = CONFIG.music;
 const STEP = 60 / M.bpm / 2; // Seconds per eighth note. 8 steps = 1 bar.
 const LOOKAHEAD = 0.15; // Schedule notes this far ahead, so timing stays exact.
 
+// Drums, one letter per eighth note of a bar: k = kick, s = snare, h = hi-hat.
 const SONGS = {
-  forest: {
+  village: {
     chords: [
-      { bass: 'A2', notes: ['A3', 'C4', 'E4'] },
-      { bass: 'F2', notes: ['F3', 'A3', 'C4'] },
-      { bass: 'C3', notes: ['C4', 'E4', 'G4'] },
-      { bass: 'G2', notes: ['G3', 'B3', 'D4'] },
+      { bass: 'E2', notes: ['E3', 'G3', 'B3'] },
+      { bass: 'C2', notes: ['C3', 'E3', 'G3'] },
+      { bass: 'A1', notes: ['A2', 'C3', 'E3'] },
+      { bass: 'B1', notes: ['B2', 'D#3', 'F#3'] },
     ],
     // One entry per eighth note; null is a rest. Two 4-bar phrases.
     melody: [
-      'E5', null, 'C5', 'A4', null, 'B4', 'C5', null,
-      'A4', null, null, 'C5', 'F5', null, 'E5', 'C5',
-      'G4', null, 'C5', null, 'E5', null, 'D5', 'C5',
-      'B4', null, 'G4', null, 'D5', null, null, null,
-      'A5', null, 'G5', 'E5', null, 'C5', 'D5', 'E5',
-      'F5', null, 'E5', 'C5', null, 'A4', 'C5', null,
-      'E5', null, 'G5', null, 'E5', 'D5', 'C5', null,
-      'D5', null, 'B4', 'G4', null, null, 'A4', null,
+      'B4', null, 'E5', null, 'G5', null, 'F#5', 'E5',
+      'E5', null, null, 'G5', 'C5', null, null, null,
+      'A4', null, 'C5', 'E5', 'D5', null, 'C5', 'B4',
+      'D#5', null, null, null, 'F#5', null, null, null,
+      'G5', null, 'F#5', 'E5', 'B4', null, 'E5', null,
+      'G5', null, 'A5', null, 'G5', 'E5', 'C5', null,
+      'C5', 'D5', 'E5', null, 'A5', null, 'G5', 'F#5',
+      'D#5', null, 'F#5', null, 'B4', null, null, null,
+    ],
+    bassSteps: [0, 4],
+    drums: 'k...s...',
+    arpWave: 'triangle',
+    leadWave: 'pulse25',
+    echo: false,
+  },
+  dunes: {
+    chords: [
+      { bass: 'D2', notes: ['D3', 'F3', 'A3'] },
+      { bass: 'A#1', notes: ['A#2', 'D3', 'F3'] },
+      { bass: 'G2', notes: ['G3', 'A#3', 'D4'] },
+      { bass: 'A1', notes: ['A2', 'C#3', 'E3'] },
+    ],
+    melody: [
+      'D5', null, 'E5', 'F5', null, 'E5', 'D5', null,
+      'C#5', null, 'D5', null, 'F5', null, 'E5', 'D5',
+      'G5', null, 'F5', 'E5', null, 'D5', 'E5', null,
+      'C#5', null, null, 'A4', 'A#4', null, 'C#5', null,
+      'A5', null, 'G5', 'F5', null, 'E5', 'F5', null,
+      'A#5', null, 'A5', null, 'G5', 'F5', 'E5', null,
+      'D5', null, 'E5', 'F5', 'G5', null, 'A#5', 'A5',
+      'G5', 'F5', 'E5', null, 'C#5', null, 'D5', null,
     ],
     bassSteps: [0, 3, 4, 6],
-    arpWave: 'square',
-    leadWave: 'triangle',
+    drums: 'k.hks.h.',
+    arpWave: 'pulse12',
+    leadWave: 'pulse25',
     echo: false,
   },
   cave: {
@@ -64,33 +93,58 @@ const SONGS = {
       'E5', null, 'C#5', null, 'A4', null, null, null,
     ],
     bassSteps: [0, 4],
-    arpWave: 'sine',
-    leadWave: 'sine',
+    drums: 'k.......',
+    arpWave: 'triangle',
+    leadWave: 'pulse12',
     echo: true, // Each note repeats softly, like sound bouncing off rock.
   },
-  sky: {
+  mountain: {
     chords: [
-      { bass: 'C3', notes: ['C4', 'E4', 'G4'] },
-      { bass: 'G2', notes: ['G3', 'B3', 'D4'] },
-      { bass: 'A2', notes: ['A3', 'C4', 'E4'] },
-      { bass: 'F2', notes: ['F3', 'A3', 'C4'] },
+      { bass: 'E2', notes: ['E3', 'G3', 'B3'] },
+      { bass: 'D2', notes: ['D3', 'F#3', 'A3'] },
+      { bass: 'C2', notes: ['C3', 'E3', 'G3'] },
+      { bass: 'B1', notes: ['B2', 'D#3', 'F#3'] },
     ],
     melody: [
-      'G5', null, 'E5', 'G5', 'C6', null, 'G5', null,
-      'D5', null, 'G5', null, 'B5', null, 'A5', 'G5',
-      'E5', null, 'A5', null, 'C6', null, 'B5', 'A5',
-      'F5', null, 'A5', null, 'C6', null, null, null,
-      'E5', 'F5', 'G5', null, 'E5', null, 'C5', null,
-      'D5', null, 'B4', 'D5', 'G5', null, null, null,
-      'C5', 'E5', 'A5', null, 'G5', null, 'E5', null,
-      'F5', null, 'A5', null, 'G5', null, null, null,
+      'E5', null, 'B4', 'E5', 'G5', null, 'F#5', 'E5',
+      'F#5', null, 'D5', null, 'A5', null, 'F#5', null,
+      'G5', null, 'E5', 'G5', 'C6', null, 'B5', 'A5',
+      'B5', null, null, 'A5', 'F#5', null, 'D#5', null,
+      'E6', null, 'D6', 'B5', null, 'G5', 'A5', 'B5',
+      'A5', null, 'F#5', 'D5', null, 'F#5', 'A5', null,
+      'G5', 'A5', 'B5', null, 'C6', null, 'E6', null,
+      'D#6', null, 'B5', null, 'F#5', null, null, null,
     ],
     bassSteps: [0, 2, 4, 6],
-    arpWave: 'triangle',
-    leadWave: 'square',
+    drums: 'k.hsk.hs',
+    arpWave: 'pulse12',
+    leadWave: 'pulse25',
     echo: false,
   },
-  castle: {
+  city: {
+    chords: [
+      { bass: 'C2', notes: ['C3', 'D#3', 'G3'] },
+      { bass: 'G#1', notes: ['G#2', 'C3', 'D#3'] },
+      { bass: 'F2', notes: ['F3', 'G#3', 'C4'] },
+      { bass: 'G2', notes: ['G3', 'B3', 'D4'] },
+    ],
+    melody: [
+      'C5', null, 'D#5', null, 'G5', null, 'D#5', 'D5',
+      'C5', null, null, 'G#4', 'C5', null, 'D#5', null,
+      'F5', null, 'G#5', null, 'G5', 'F5', 'D#5', null,
+      'D5', null, 'B4', null, 'G4', null, null, null,
+      'G5', null, 'C6', null, 'A#5', 'G#5', 'G5', null,
+      'G#5', null, 'G5', 'F5', 'D#5', null, 'C5', null,
+      'F5', 'G5', 'G#5', null, 'C6', null, 'G#5', null,
+      'B5', null, 'G5', null, 'D5', null, 'B4', null,
+    ],
+    bassSteps: [0, 1, 4, 5],
+    drums: 'k.h.s.hh',
+    arpWave: 'triangle',
+    leadWave: 'pulse25',
+    echo: false,
+  },
+  palace: {
     chords: [
       { bass: 'E2', notes: ['E3', 'G3', 'B3'] },
       { bass: 'C2', notes: ['C3', 'E3', 'G3'] },
@@ -108,11 +162,13 @@ const SONGS = {
       'B5', null, 'A5', null, 'F#5', null, 'D#5', null,
     ],
     bassSteps: [0, 1, 2, 3, 4, 5, 6, 7], // Every eighth note: restless.
-    arpWave: 'square',
-    leadWave: 'triangle',
+    drums: 'k.skk.sh',
+    arpWave: 'pulse12',
+    leadWave: 'square',
     echo: false,
   },
 };
+SONGS.menu = SONGS.dunes; // The title screen plays the desert theme.
 
 const ARPEGGIO = [0, 1, 2, 1]; // Order of chord notes: low, middle, high, middle.
 
@@ -127,12 +183,13 @@ export function frequency(name) {
 export class Music {
   constructor() {
     this.context = null; // Created on start(), after the first key press.
-    this.song = SONGS.forest;
+    this.song = SONGS.menu;
     this.nextSong = null; // Waiting to start at the next bar.
     this.step = 0; // Which eighth note of the song comes next.
     this.nextTime = 0; // When that note should sound, in audio-clock seconds.
     this.muted = false;
     this.paused = false;
+    this.waves = {}; // Our own 8-bit waves, made in start().
   }
 
   start() {
@@ -151,14 +208,35 @@ export class Music {
     this.sfxGain = this.context.createGain();
     this.sfxGain.gain.value = M.sfxVolume;
     this.sfxGain.connect(this.master);
+    this.makeInstruments();
     this.nextTime = this.context.currentTime + 0.05;
     // Check often, but schedule each note precisely on the audio clock.
     setInterval(() => this.schedule(), 25);
   }
 
+  /**
+   * Make the 8-bit sounds the browser doesn't have built in. A pulse wave is
+   * built from its harmonics (Fourier series): harmonic n gets the strength
+   * sin(n * pi * duty) / n. A narrower pulse (smaller duty) sounds thinner and
+   * buzzier. The noise is half a second of random numbers, used for drums.
+   */
+  makeInstruments() {
+    const pulse = (duty) => {
+      const real = new Float32Array(32);
+      const imag = new Float32Array(32); // Stays all zero.
+      for (let n = 1; n < 32; n++) real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+      return this.context.createPeriodicWave(real, imag);
+    };
+    this.waves = { pulse25: pulse(0.25), pulse12: pulse(0.125) };
+    const length = Math.floor(this.context.sampleRate * 0.5);
+    this.noise = this.context.createBuffer(1, length, this.context.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  }
+
   /** Ask for a zone's song. It starts at the beginning of the next bar. */
   setSong(name) {
-    const song = SONGS[name] ?? SONGS.forest;
+    const song = SONGS[name] ?? SONGS.menu;
     this.nextSong = song === this.song ? null : song;
   }
 
@@ -199,14 +277,42 @@ export class Music {
       this.note(chord.bass, time, STEP * 1.8, 'triangle', 0.55);
     }
     const arpNote = chord.notes[ARPEGGIO[inBar % ARPEGGIO.length]];
-    this.note(arpNote, time, STEP * 0.9, song.arpWave, song.arpWave === 'square' ? 0.06 : 0.12);
+    this.note(arpNote, time, STEP * 0.9, song.arpWave, song.arpWave === 'triangle' ? 0.14 : 0.05);
+    this.drum(song.drums[inBar], time);
 
     const lead = song.melody[step];
     if (lead) {
-      const loud = song.leadWave === 'square' ? 0.12 : 0.35;
+      // Square and pulse waves sound much louder than a triangle, so they play quieter.
+      const loud = song.leadWave === 'triangle' ? 0.35 : 0.1;
       this.note(lead, time, STEP * 1.9, song.leadWave, loud);
       if (song.echo) this.note(lead, time + STEP * 3, STEP * 1.9, song.leadWave, loud * 0.3);
     }
+  }
+
+  /** One drum hit: k (kick), s (snare) or h (hi-hat). Anything else is a rest. */
+  drum(kind, time) {
+    if (kind === 'k') {
+      // A kick is a low triangle note that drops in pitch very fast.
+      this.tone({ from: 150, to: 45, time, length: 0.12, wave: 'triangle', volume: 0.6, out: this.musicGain });
+    } else if (kind === 's') this.hiss(time, 0.12, 1800, 0.25);
+    else if (kind === 'h') this.hiss(time, 0.04, 7000, 0.12);
+  }
+
+  /** A burst of noise through a filter: low `pitch` for a snare, high for a hi-hat. */
+  hiss(time, length, pitch, volume) {
+    const source = this.context.createBufferSource();
+    source.buffer = this.noise;
+    const filter = this.context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = pitch;
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + length);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    source.start(time);
+    source.stop(time + length + 0.02);
   }
 
   /** Play one note: a quick fade in, then a slow fade out. */
@@ -221,7 +327,9 @@ export class Music {
   tone({ from, to = from, time, length, wave, volume, out }) {
     const osc = this.context.createOscillator();
     const gain = this.context.createGain();
-    osc.type = wave;
+    // Our own pulse waves are "periodic waves"; the rest are built in.
+    if (this.waves[wave]) osc.setPeriodicWave(this.waves[wave]);
+    else osc.type = wave;
     osc.frequency.setValueAtTime(from, time);
     if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, time + length);
     gain.gain.setValueAtTime(0, time);

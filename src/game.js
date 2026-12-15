@@ -3,25 +3,27 @@
 import { CONFIG } from './config.js';
 import { Camera } from './camera.js';
 import { createLevel } from './level.js';
-import { Follower, Player } from './entities/player.js';
+import { Player } from './entities/player.js';
 import { Fireball } from './entities/fireball.js';
 import { moveX } from './physics.js';
 import { drawBackground } from './sprites.js';
 import { drawBanner, drawBossBar, drawDebug, drawHud, drawPause, drawWorldLabels } from './ui.js';
 import { Dialogue } from './dialogue.js';
 import { Particles } from './particles.js';
-import { TUTORIAL } from './levels/tutorial.js';
-import { JOURNEY, STORY as JOURNEY_STORY } from './levels/journey.js';
-import { BONUS, BONUS_STORY } from './levels/bonus.js';
-import { unlockBonus } from './progress.js';
+import { TUTORIAL, TUTORIAL_STORY } from './levels/tutorial.js';
+import { LEVEL1, LEVEL1_STORY } from './levels/level1.js';
+import { LEVEL2, LEVEL2_STORY } from './levels/level2.js';
+import { unlockLevel2 } from './progress.js';
 
 const SPELLS = CONFIG.spells;
-const LEVELS = { tutorial: TUTORIAL, journey: JOURNEY, bonus: BONUS };
-const STORY = { ...JOURNEY_STORY, ...BONUS_STORY };
+const LEVELS = { tutorial: TUTORIAL, level1: LEVEL1, level2: LEVEL2 };
+const STORY = { ...TUTORIAL_STORY, ...LEVEL1_STORY, ...LEVEL2_STORY };
+// Where Enter goes after each level's ending.
+const NEXT = { tutorial: 'level1', level1: 'level2', level2: 'menu' };
 
 export class Game {
   /**
-   * `level` is 'tutorial', 'journey' or 'bonus'. `story: false` skips all
+   * `level` is 'tutorial', 'level1' or 'level2'. `story: false` skips all
    * dialogue, which the tests use so they don't have to press through it.
    */
   constructor(input, { level = 'tutorial', story = true } = {}) {
@@ -32,13 +34,12 @@ export class Game {
     this.platforms = this.level.platforms;
     this.enemies = this.level.enemies;
     this.boss = this.enemies.find((enemy) => enemy.isBoss) ?? null;
-    this.player = new Player(this.data.hero ?? 'pim');
-    this.hasIce = this.player.hero === 'oda'; // Only Oda knows the ice blast.
-    this.follower = this.data.follower ? new Follower() : null; // Pim, behind Oda.
+    this.player = new Player(this.data.hero);
+    this.hasIce = this.player.hero === 'elle'; // Young Elle hasn't learned the ice ball yet.
     this.camera = new Camera(this.level);
 
-    this.state = 'playing'; // 'playing', 'paused', or 'finished' (at the cabin)
-    this.time = 0; // Seconds of play, for animations such as chimney smoke.
+    this.state = 'playing'; // 'playing', 'paused', or 'finished' (at the goal)
+    this.time = 0; // Seconds of play, for animations such as flickering torches.
     this.checkpoint = this.level.start;
     this.reachedGoal = false;
     this.leftoverTime = 0; // Real time not yet turned into physics steps.
@@ -48,8 +49,7 @@ export class Game {
     this.hearts = CONFIG.player.hearts;
     this.hits = 0; // Hearts lost so far, from pits or enemies (the tests use this).
     this.banner = null; // A short message across the screen: { text, timer }.
-    this.exit = null; // main.js watches this: 'menu', 'journey' or 'bonus' to switch screens.
-    this.bonusUnlocked = false; // Set when the journey ends with every ember found.
+    this.exit = null; // main.js watches this: 'menu', 'level1' or 'level2' to switch screens.
     // Things that happened this frame, such as 'jump' or 'ember'. main.js plays
     // a sound for each and empties the list. The game itself makes no sound,
     // which keeps it simple to test.
@@ -62,13 +62,13 @@ export class Game {
     this.dialogue = null; // The open Dialogue, if any. The world waits while it is open.
     this.storyPlayed = new Set(); // Story beats already shown (never repeated).
     this.afterDialogue = null; // Something to do when the open dialogue closes.
-    this.sunrise = 0; // 0 to 1: the sky brightens after the journey ends.
+    this.sunrise = 0; // 0 to 1: the sky brightens after a level ends.
 
     // Spells
-    this.fireballs = []; // Fireballs and ice blasts in flight.
+    this.fireballs = []; // Fireballs and ice balls in flight.
     this.fireballCooldown = 0;
     this.iceCooldown = 0;
-    this.orbs = []; // The Lich's dark orbs.
+    this.orbs = []; // The Dark King's shadow orbs.
     this.slowing = false; // True while time is slowed.
     this.slowMeter = SPELLS.slow.meter; // Seconds of slow motion left.
     this.frameTime = 1 / 60; // Smoothed, for the fps readout.
@@ -114,13 +114,11 @@ export class Game {
       this.particles.update(dt);
       this.sunrise = Math.min(1, this.sunrise + dt / 4);
       this.player.celebrate(dt, this.level);
-      this.follower?.cheer(dt);
       this.camera.update(dt, this.player);
       // A short wait first, so a key mashed during the dialogue doesn't skip the ending.
       this.finishedTime = (this.finishedTime ?? 0) + dt;
       if (this.finishedTime > 1.5 && this.input.pressed('confirm')) {
-        const next = { tutorial: 'journey', journey: this.bonusUnlocked ? 'bonus' : 'menu' };
-        this.exit = next[this.levelName] ?? 'menu';
+        this.exit = NEXT[this.levelName] ?? 'menu';
       }
     } else if (this.state === 'paused' && this.input.pressed('confirm')) {
       this.exit = 'menu';
@@ -177,7 +175,7 @@ export class Game {
   }
 
   /**
-   * Pim always moves at normal speed. Everything else uses "world time",
+   * Elle always moves at normal speed. Everything else uses "world time",
    * which runs slower while the slow-motion spell is on.
    */
   updateWorld(dt) {
@@ -190,7 +188,6 @@ export class Game {
     for (const platform of this.platforms) platform.update(worldDt, dt);
     this.player.update(dt, this.input, this.level, [...this.platforms, ...this.icePlatforms()]);
     this.noticePlayerMoves();
-    this.follower?.record(this.player);
     const platesWereUp = this.level.switches.map((sw) => sw.timer <= 0);
     this.level.update(worldDt, this.player);
     if (this.level.switches.some((sw, i) => platesWereUp[i] && sw.timer > 0)) this.emit('plate');
@@ -227,7 +224,7 @@ export class Game {
       this.particles.burst(p.x + p.width / 2, p.y + p.height, 8, '#bfeaff', 50, 30);
     }
     p.doubleJumped = false;
-    if (p.landed) this.particles.burst(p.x + p.width / 2, p.y + p.height, 5, '#8d86b8', 40, 60);
+    if (p.landed) this.particles.burst(p.x + p.width / 2, p.y + p.height, 5, '#ba9261', 40, 60); // Sand
     p.jumped = false;
     p.landed = false;
   }
@@ -291,7 +288,7 @@ export class Game {
     this.emit('fireball');
   }
 
-  /** Oda's ice blast: like a fireball, but it freezes instead of burning. */
+  /** Elle's ice ball: like a fireball, but it freezes instead of burning. */
   castIce() {
     if (this.iceCooldown > 0) return;
     const ice = SPELLS.ice;
@@ -304,8 +301,8 @@ export class Game {
   }
 
   /**
-   * A fireball that touches an enemy burns it and goes out. An ice blast
-   * freezes it instead. Either one also cancels out a Lich orb.
+   * A fireball that touches an enemy burns it and goes out. An ice ball
+   * freezes it instead. Either one also cancels out a shadow orb.
    */
   checkFireballs() {
     for (const fireball of this.fireballs) {
@@ -328,14 +325,14 @@ export class Game {
           fireball.fizzle();
           orb.alive = false;
           this.emit('fizzle');
-          this.particles.burst(orb.x + 3, orb.y + 3, 6, '#7dff9a', 50);
+          this.particles.burst(orb.x + 3, orb.y + 3, 6, '#e070ff', 50);
         }
       }
     }
     this.fireballs = this.fireballs.filter((fireball) => fireball.alive);
   }
 
-  /** Frozen enemies are blocks of ice you can stand on (except the Lich). */
+  /** Frozen enemies are blocks of ice you can stand on (except the Dark King). */
   icePlatforms() {
     return this.enemies
       .filter((enemy) => enemy.alive && enemy.frozen && !enemy.isBoss)
@@ -345,7 +342,7 @@ export class Game {
       }));
   }
 
-  /** The Lich throws orbs and makes noises: pick them up from it here. */
+  /** The Dark King throws orbs and makes noises: pick them up from him here. */
   collectBossActions() {
     for (const enemy of this.enemies) {
       if (enemy.shots?.length) this.orbs.push(...enemy.shots.splice(0));
@@ -375,7 +372,7 @@ export class Game {
     this.hurt(middle < (column + 0.5) * CONFIG.tile ? -1 : 1);
   }
 
-  /** The Lich wakes (the geysers erupt), and later falls (they die down). */
+  /** The Dark King wakes (the geysers erupt), and later falls (they die down). */
   noticeBoss() {
     if (!this.boss) return;
     if (this.boss.awake && !this.bossWoke) {
@@ -386,18 +383,23 @@ export class Game {
     this.bossBeaten = true;
     this.orbs = [];
     this.emit('bossDown');
-    this.particles.burst(this.boss.x + 8, this.boss.y + 12, 30, '#7dff9a', 90, 20);
-    this.banner = { text: 'The Lich is defeated! The way home is open.', timer: 3 };
+    this.particles.burst(this.boss.x + 8, this.boss.y + 12, 30, '#e070ff', 90, 20);
+    this.banner = { text: 'The Dark King has fallen! The kingdom is free.', timer: 3 };
   }
 
   /**
    * Testing shortcut: keys 1 to 9 jump to the start of that section. Section 1
    * starts at the start marker, and every later one starts at its checkpoint.
+   * K jumps to the last checkpoint before the boss, if the level has one.
    */
   checkSectionKeys() {
     const starts = [this.level.start, ...this.level.checkpoints];
+    const bossStart = this.boss
+      ? starts.filter((point) => point.x < this.boss.spawn.x).at(-1) : null;
     starts.forEach((point, i) => {
-      if (!this.input.pressed(`section${i + 1}`)) return;
+      const pressed = this.input.pressed(`section${i + 1}`)
+        || (point === bossStart && this.input.pressed('boss'));
+      if (!pressed) return;
       this.checkpoint = point;
       this.reachedGoal = false;
       this.hearts = CONFIG.player.hearts;
@@ -422,10 +424,10 @@ export class Game {
         this.particles.burst(point.x, point.y - 32, 12, '#ffe08a', 50, 20);
       }
     }
-    // Reaching the goal ends the level: at the cabin door Pim celebrates
-    // straight away; at Oda they talk first, then the sun rises.
+    // Reaching the goal ends the level: the level's last story beat plays
+    // (if it has one), then Elle celebrates at the door.
     const middle = this.player.x + this.player.width / 2;
-    const stopAt = this.level.goalType === 'oda' ? this.level.goal.x - 20 : this.level.goal.x;
+    const stopAt = this.level.goal.x;
     if (!this.reachedGoal && middle >= stopAt) {
       this.reachedGoal = true;
       const finish = () => {
@@ -433,14 +435,10 @@ export class Game {
         this.banner = null;
         this.emit('win');
         this.player.startCelebrating({ x: stopAt });
-        // Every ember found on the journey unlocks the bonus level.
-        const { embers } = this.level;
-        if (this.levelName === 'journey' && embers.length > 0 && this.embersTaken === embers.length) {
-          this.bonusUnlocked = true;
-          unlockBonus();
-        }
+        // Reaching the walled city unlocks level 2 on the menu.
+        if (this.levelName === 'level1') unlockLevel2();
       };
-      const endStory = this.level.goalType === 'oda' ? 'oda' : this.data.endStory;
+      const endStory = this.data.endStory;
       if (endStory) this.playStory(endStory, finish);
       else finish();
     }
@@ -458,7 +456,7 @@ export class Game {
       const feetBefore = p.prevY + p.height;
       const enemyMiddle = enemy.prevY + enemy.height / 2;
       const fromAbove = p.vy > 0 && feetBefore <= enemyMiddle;
-      // A frozen enemy can't hurt you. (Only the Lich can be stomped while frozen.)
+      // A frozen enemy can't hurt you. (Only the Dark King can be stomped while frozen.)
       if (enemy.frozen && !(enemy.isBoss && fromAbove)) continue;
       if (fromAbove && enemy.stompable) {
         enemy.stomp();
@@ -467,7 +465,7 @@ export class Game {
         this.particles.burst(enemy.x + enemy.width / 2, enemy.y, 6, '#e8e4d8', 50);
         continue;
       }
-      // Zombies are solid: push the player back out, even while blinking.
+      // Axe soldiers are solid: push the player back out, even while blinking.
       const away = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
       if (enemy.blocksPlayer) {
         const target = away < 0 ? enemy.x - p.width : enemy.x + enemy.width;
@@ -524,7 +522,6 @@ export class Game {
     this.orbs = [];
     this.bossBeaten = false;
     this.bossWoke = false;
-    this.follower?.clear();
     this.slowing = false;
     this.particles.clear();
     this.openGates = [...this.level.gates.keys()].filter((c) => this.level.isGateOpen(c)).length;
@@ -553,7 +550,6 @@ export class Game {
     for (const fireball of this.fireballs) fireball.draw(ctx, view, blend);
     for (const orb of this.orbs) orb.draw(ctx, view, blend);
     this.particles.draw(ctx, view, blend);
-    this.follower?.draw(ctx, view, this.player);
     // Blink while enemies can't hurt you.
     const blink = this.state === 'playing' && this.safeTimer > 0
       && Math.floor(this.safeTimer * 10) % 2 === 0;
@@ -574,19 +570,17 @@ export class Game {
   }
 
   drawEnding(ctx) {
+    const embers = `Embers found: ${this.embersTaken} of ${this.level.embers.length}`;
     if (this.levelName === 'tutorial') {
-      drawBanner(ctx, 'Pim made it home safe! Tutorial complete.', 34);
+      drawBanner(ctx, 'Elle made it home! Tutorial complete.', 34);
       const replay = CONFIG.devShortcuts ? ', or 1 to replay' : '';
-      drawBanner(ctx, `Press Enter to start the journey${replay}`, 64);
-    } else if (this.levelName === 'bonus') {
-      drawBanner(ctx, 'Oda and Pim are home! Bonus level complete.', 34);
-      drawBanner(ctx, 'Thanks for playing. Press Enter for the menu', 64);
-    } else if (this.bonusUnlocked) {
-      drawBanner(ctx, 'All 20 embers found! The sun is awake.', 34);
-      drawBanner(ctx, 'BONUS LEVEL UNLOCKED: press Enter to play as Oda', 64);
+      drawBanner(ctx, `Press Enter to start Level 1${replay}`, 64);
+    } else if (this.levelName === 'level1') {
+      drawBanner(ctx, `Elle reached the walled city! ${embers}`, 34);
+      drawBanner(ctx, 'Press Enter for Level 2: The Dark King', 64);
     } else {
-      drawBanner(ctx, `The sun is awake! Embers found: ${this.embersTaken} of ${this.level.embers.length}`, 34);
-      drawBanner(ctx, 'Find all 20 for a bonus level. Press Enter for the menu', 64);
+      drawBanner(ctx, 'The Dark King is gone. Magic is free again!', 34);
+      drawBanner(ctx, 'Thanks for playing Ellemental. Press Enter for the menu', 64);
     }
   }
 }

@@ -1,28 +1,28 @@
-// enemies.js - skeletons, flying pigs, zombies, wraiths and the Lich.
+// enemies.js - the Dark King's army: sword soldiers, dragonfly drones, axe
+// soldiers and shades. The Dark King himself has his own file, darkKing.js.
 //
-// Skeleton (like a Goomba): walks back and forth, turning at walls and at the
-//   edge of a drop. Land on its head to defeat it.
+// Sword soldier (like a Goomba): marches back and forth, turning at walls and
+//   at the edge of a drop. Land on its helmet to defeat it.
 //
-// Flying pig (like a flying Koopa): flies until you land on it. The first stomp
-//   knocks its wings off and it becomes a walking pig; a second stomp defeats it.
-//   A "hopper" bounces along the ground, a "bobber" floats up and down in place.
+// Dragonfly drone (like a flying Koopa): a clockwork dragonfly that flies
+//   until you land on it. The first stomp breaks its wings and it skitters
+//   along the ground; a second stomp defeats it. A "hopper" bounces along the
+//   ground, a "hover" drone floats up and down in place.
 //
-// Zombie: slow, but shuffles towards you when you get close. It can't be
-//   stomped (you just bounce off its head) and it blocks your path like a
-//   wall, so the only way past is to burn it with two fireballs.
+// Axe soldier: slow in heavy armour, but marches towards you when you get
+//   close. It can't be stomped (you just bounce off its helmet) and it blocks
+//   your path like a wall, so the only way past is two fireballs.
 //
-// Wraith (bonus level): a ghost that drifts towards you straight through
+// Shade (level 2): a shadow spirit that drifts towards you straight through
 //   walls. It can't be stomped. Fire burns it, ice freezes it in mid-air.
 //
-// The Lich (bonus level boss) has its own file, lich.js.
+// Strength: every enemy has health. A normal level uses strength 1; level 2
+// uses strength 2, which doubles every enemy's health. Each stomp or fireball
+// takes away one point, and strong enemies show their health as small pips
+// above their head.
 //
-// Strength: every enemy has health. A normal level uses strength 1; the bonus
-// level uses strength 2, which doubles every enemy's health. Each stomp or
-// fireball takes away one point, and strong enemies show their health as
-// small pips above their head.
-//
-// Ice: the ice blast freezes an enemy for a few seconds. A frozen enemy can't
-// move or hurt you, and game.js lets you stand on it like a block of ice.
+// Ice: Elle's ice ball freezes an enemy for a few seconds. A frozen enemy
+// can't move or hurt you, and game.js lets you stand on it like a block of ice.
 //
 // Every enemy remembers where it started, so reset() can put the world back
 // the way it was when the player returns to a checkpoint.
@@ -43,7 +43,7 @@ export class Enemy {
     this.strength = strength;
     this.baseHealth = 1; // Subclasses change this. Multiplied by strength.
     this.freezable = true;
-    this.dormant = false; // Waiting to be summoned by the Lich (see lich.js).
+    this.dormant = false; // Waiting to be summoned by the Dark King (see darkKing.js).
     this.startsDormant = false;
   }
 
@@ -181,9 +181,9 @@ export class Enemy {
   drawHealthPips(ctx, x, y) {
     const left = Math.round(x + this.width / 2 - this.health * 2);
     for (let i = 0; i < this.health; i++) {
-      ctx.fillStyle = '#1a1626';
+      ctx.fillStyle = '#1a0f06';
       ctx.fillRect(left + i * 4, y - 6, 3, 3);
-      ctx.fillStyle = '#e05a7a';
+      ctx.fillStyle = '#e0503a';
       ctx.fillRect(left + i * 4, y - 6, 2, 2);
     }
   }
@@ -202,7 +202,7 @@ export function drawIceBlock(ctx, x, y, width, height, timeLeft) {
   ctx.fillRect(x - 2, y + height, width + 4, 1);
 }
 
-export class Skeleton extends Enemy {
+export class SwordSoldier extends Enemy {
   constructor(point, strength) {
     super(point, { width: 12, height: 16 }, strength);
     this.reset();
@@ -213,17 +213,17 @@ export class Skeleton extends Enemy {
   }
 
   drawBody(ctx, x, y, flip) {
-    const frame = Math.floor(this.time * 4) % 2 === 0 ? 'skeleton' : 'skeletonWalk';
+    const frame = Math.floor(this.time * 4) % 2 === 0 ? 'swordSoldier' : 'swordSoldierWalk';
     drawSprite(ctx, frame, x, y, flip);
   }
 
   drawDefeated(ctx, x, y, flip) {
-    drawSprite(ctx, 'bones', x, y + this.height - 4, flip);
+    drawSprite(ctx, 'swordSoldierDown', x, y + this.height - 4, flip);
   }
 }
 
-export class FlyingPig extends Enemy {
-  /** style is 'hopper' (bounces along the ground) or 'bobber' (floats up and down). */
+export class DragonflyDrone extends Enemy {
+  /** style is 'hopper' (bounces along the ground) or 'hover' (floats up and down). */
   constructor(point, style, strength) {
     super(point, { width: 14, height: 12 }, strength);
     this.style = style;
@@ -238,7 +238,7 @@ export class FlyingPig extends Enemy {
   move(dt, level) {
     if (!this.winged) return this.walk(dt, level);
 
-    if (this.style === 'bobber') {
+    if (this.style === 'hover') {
       // Floats on a smooth wave around its starting height. No gravity.
       const startY = this.spawn.y - this.height;
       const wave = Math.sin((this.time / E.bobPeriod) * Math.PI * 2);
@@ -246,14 +246,14 @@ export class FlyingPig extends Enemy {
       return;
     }
 
-    // Hopper: walks like a skeleton, but jumps whenever it lands.
+    // Hopper: walks like a sword soldier, but jumps whenever it lands.
     this.walk(dt, level);
     if (this.grounded) this.vy = -E.hopSpeed;
   }
 
   stomp() {
     if (this.winged) {
-      // First stomp: lose the wings, drop down and start walking.
+      // First stomp: the wings break off; it drops down and skitters along.
       this.winged = false;
       this.vy = 0;
       this.grounded = false;
@@ -263,23 +263,23 @@ export class FlyingPig extends Enemy {
   }
 
   drawBody(ctx, x, y, flip) {
-    drawSprite(ctx, 'pig', x, y, flip);
+    drawSprite(ctx, 'drone', x, y, flip);
     if (this.winged) {
-      // Wings flap a few times a second, sitting on the pig's back.
-      const wing = Math.floor(this.time * 8) % 2 === 0 ? 'wingUp' : 'wingDown';
-      drawSprite(ctx, wing, flip ? x + 6 : x, y - 3, flip);
+      // Glassy wings buzz fast, sitting on the drone's back.
+      const wing = Math.floor(this.time * 16) % 2 === 0 ? 'wingUp' : 'wingDown';
+      drawSprite(ctx, wing, flip ? x + 4 : x, y, flip);
     }
   }
 
   drawDefeated(ctx, x, y, flip) {
-    drawSprite(ctx, 'pigDown', x, y + this.height - 4, flip);
+    drawSprite(ctx, 'droneDown', x, y + this.height - 4, flip);
   }
 }
 
-export class Zombie extends Enemy {
+export class AxeSoldier extends Enemy {
   constructor(point, strength) {
     super(point, { width: 12, height: 22 }, strength);
-    this.baseHealth = E.zombieHealth;
+    this.baseHealth = E.axeHealth;
     this.blocksPlayer = true; // game.js pushes the player out instead of letting them pass.
     this.reset();
   }
@@ -287,26 +287,27 @@ export class Zombie extends Enemy {
   move(dt, level, player) {
     // Close enough to notice the player? Then turn to face them.
     const gap = (player.x + player.width / 2) - (this.x + this.width / 2);
-    const speed = Math.abs(gap) < E.zombieSight ? E.zombieChaseSpeed : E.zombieSpeed;
-    const direction = Math.abs(gap) < E.zombieSight ? Math.sign(gap) || 1 : Math.sign(this.vx) || -1;
+    const seen = Math.abs(gap) < E.axeSight;
+    const speed = seen ? E.axeChaseSpeed : E.axeSpeed;
+    const direction = seen ? Math.sign(gap) || 1 : Math.sign(this.vx) || -1;
     this.vx = direction * speed;
     this.walk(dt, level);
   }
 
-  /** Stomping does nothing to a zombie: the player just bounces off. */
+  /** Stomping does nothing to an axe soldier's helmet: the player just bounces off. */
   stomp() {}
 
   drawBody(ctx, x, y, flip) {
-    const frame = Math.floor(this.time * 2) % 2 === 0 ? 'zombie' : 'zombieWalk';
+    const frame = Math.floor(this.time * 2) % 2 === 0 ? 'axeSoldier' : 'axeSoldierWalk';
     drawSprite(ctx, frame, x, y, flip);
   }
 
   drawDefeated(ctx, x, y, flip) {
-    drawSprite(ctx, 'zombieDown', x, y + this.height - 4, flip);
+    drawSprite(ctx, 'axeSoldierDown', x, y + this.height - 4, flip);
   }
 }
 
-export class Wraith extends Enemy {
+export class Shade extends Enemy {
   constructor(point, strength) {
     super(point, { width: 12, height: 14 }, strength);
     this.reset();
@@ -314,11 +315,11 @@ export class Wraith extends Enemy {
 
   reset() {
     super.reset();
-    // Wraiths float a little above where they are placed.
+    // Shades float a little above where they are placed.
     this.y = this.prevY = this.spawn.y - this.height - 8;
   }
 
-  /** Touching a wraith from any side hurts, even from above. */
+  /** Touching a shade from any side hurts, even from above. */
   get stompable() {
     return false;
   }
@@ -330,21 +331,21 @@ export class Wraith extends Enemy {
     const distance = Math.hypot(dx, dy);
     // It won't wander far from home, so it can't follow you through the level.
     const home = this.spawn.x - this.width / 2;
-    const tooFar = Math.abs(this.x + this.vx * dt - home) > E.wraithLeash;
-    if (distance > E.wraithSight || distance < 1 || tooFar) {
+    const tooFar = Math.abs(this.x + this.vx * dt - home) > E.shadeLeash;
+    if (distance > E.shadeSight || distance < 1 || tooFar) {
       // Too far: hover on the spot.
       this.y += Math.sin(this.time * 3) * 8 * dt;
       return;
     }
-    this.vx = (dx / distance) * E.wraithSpeed;
+    this.vx = (dx / distance) * E.shadeSpeed;
     this.x += this.vx * dt;
-    this.y += (dy / distance) * E.wraithSpeed * dt;
+    this.y += (dy / distance) * E.shadeSpeed * dt;
   }
 
   drawBody(ctx, x, y, flip) {
-    // Half see-through, with a tail that waves.
-    ctx.globalAlpha = 0.8;
-    const frame = Math.floor(this.time * 5) % 2 === 0 ? 'wraith' : 'wraith2';
+    // Half see-through, with a smoky tail that waves.
+    ctx.globalAlpha = 0.85;
+    const frame = Math.floor(this.time * 5) % 2 === 0 ? 'shade' : 'shade2';
     drawSprite(ctx, frame, x, y, flip);
     ctx.globalAlpha = 1;
   }
@@ -353,7 +354,7 @@ export class Wraith extends Enemy {
     // Fades away upwards.
     const t = this.squishTimer / E.squishTime;
     ctx.globalAlpha = Math.max(0, t);
-    drawSprite(ctx, 'wraith', x, y - (1 - t) * 10);
+    drawSprite(ctx, 'shade', x, y - (1 - t) * 10);
     ctx.globalAlpha = 1;
   }
 }
