@@ -9,6 +9,8 @@ export const CONFIG = {
   // from the menu even while locked, 0 shows debug numbers. True only
   // in the developer build (DevOption); false in the public release.
   devShortcuts: false,
+  // Hits and pits never cost a heart. Also true only in the developer build.
+  unlimitedHearts: false,
 
   screen: {
     width: 480, // The game is drawn at this small size, then scaled up.

@@ -91,6 +91,7 @@ export function drawPause(ctx) {
     'M: music on / off',
   ];
   if (CONFIG.devShortcuts) lines.push('Dev: 1-9 sections, K the Dark King, 0 debug, B level 2 (menu)');
+  if (CONFIG.unlimitedHearts) lines.push('Dev: unlimited hearts');
   lines.forEach((line, i) => drawText(ctx, line, SCREEN_W / 2, 110 + i * 15, middle));
 }
 

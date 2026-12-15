@@ -233,6 +233,25 @@ test('losing every heart restarts the level from the start, with full hearts', (
   assert.equal(game.player.x + game.player.width / 2, game.level.start.x);
 });
 
+test('with unlimited hearts (the developer build), hits and pits cost nothing', () => {
+  CONFIG.unlimitedHearts = true;
+  try {
+    const { game } = newGame();
+    game.checkpoint = game.level.checkpoints[2];
+    game.respawn();
+    for (let i = 0; i < 5; i++) game.hurt();
+    assert.equal(game.hearts, CONFIG.player.hearts);
+    assert.equal(game.checkpoint, game.level.checkpoints[2], 'the level does not restart');
+    assert.ok(game.player.vy < 0, 'a hit still knocks you back');
+    game.player.placeAt({ x: game.checkpoint.x + 200, y: 0 });
+    game.fellInPit();
+    assert.equal(game.player.x + game.player.width / 2, game.checkpoint.x, 'a pit still sends you back');
+    assert.equal(game.hearts, CONFIG.player.hearts);
+  } finally {
+    CONFIG.unlimitedHearts = false;
+  }
+});
+
 test('stomping a sword soldier defeats it and bounces you up', () => {
   const { game } = newGame();
   const soldier = game.enemies.find((e) => e.constructor.name === 'SwordSoldier');

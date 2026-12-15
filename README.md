@@ -105,8 +105,10 @@ and the geysers die down.
 
 ### Testing shortcuts (developer build only)
 
-These work only when `devShortcuts` is `true` in `src/config.js`. The public
-release ships with it set to `false`.
+These work only when `devShortcuts` is `true` in `src/config.js`. The developer
+build also sets `unlimitedHearts` to `true`, so hits and pits never cost a heart
+(you still get knocked back or sent to the checkpoint). The public release ships
+with both set to `false`.
 
 | Action | Keys |
 |---|---|

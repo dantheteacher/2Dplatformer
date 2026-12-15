@@ -478,8 +478,7 @@ export class Game {
 
   /** Lose a heart and get knocked away from the enemy (`away` is -1 or 1). */
   hurt(away = -this.player.facing) {
-    this.loseHeart();
-    if (this.hearts === CONFIG.player.hearts) return; // Ran out: already respawned.
+    if (this.loseHeart()) return; // Ran out: the level already restarted.
     const p = this.player;
     p.leaveGround();
     p.vx = away * CONFIG.player.knockbackX;
@@ -488,16 +487,22 @@ export class Game {
   }
 
   fellInPit() {
-    this.loseHeart();
-    if (this.hearts < CONFIG.player.hearts) this.respawn();
+    if (!this.loseHeart()) this.respawn();
   }
 
-  /** At zero hearts the whole level starts again from the beginning. */
+  /**
+   * At zero hearts the whole level starts again from the beginning: returns
+   * true when that happened. With CONFIG.unlimitedHearts (the developer
+   * build) a hit still counts, but no heart is lost.
+   */
   loseHeart() {
     this.emit('hurt');
     this.hits++;
+    if (CONFIG.unlimitedHearts) return false;
     this.hearts--;
-    if (this.hearts <= 0) this.restartLevel();
+    if (this.hearts > 0) return false;
+    this.restartLevel();
+    return true;
   }
 
   restartLevel() {
